@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "引用本專案時，請使用以下資訊。"
+type: software
+title: "刷框架（Study Dungeon）"
+authors:
+  - name: "蘇白"
+version: "3.3.0"
+date-released: 2026-12-19
+repository-code: "https://github.com/yc0935019269cloud-create/study-dungeon"
+url: "https://github.com/yc0935019269cloud-create/study-dungeon"
+license: Apache-2.0

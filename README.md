@@ -1,5 +1,17 @@
 # 刷框架 · Study Dungeon · 学習ダンジョン
 
+## 作者與原創
+
+**蘇白**於 2026-09-27 首次提交自行構想、設計與開發的[刷題地牢（Study Dungeon）](https://github.com/yc0935019269cloud-create/xuece-quiz-framework-test-1)。[刷框架](https://github.com/yc0935019269cloud-create/study-dungeon)是其開源空白框架版本，於 2026-12-18 首次提交。
+
+自 2026-12-19 本次變更起，原創程式採 [Apache-2.0](LICENSE)。先前以 MIT 發布的版本仍適用 MIT。素材與第三方授權見 [NOTICE](NOTICE)。引用資訊見 [CITATION.cff](CITATION.cff)。
+
+**Author and origin** · 蘇白 conceived, designed and developed Study Dungeon (first commit on 2026-09-27). This open-source starter framework followed on 2026-12-18. The original code is licensed under Apache-2.0 from this change onward. Earlier MIT releases remain under MIT. See [NOTICE](NOTICE) for assets and third-party terms.
+
+**作者と来歴** · 蘇白が「学習ダンジョン」を発案・設計・開発し、2026-09-27 に初めてコミットしました。本リポジトリはその教材を含まないオープンソース版です（初回コミットは 2026-12-18）。今回の変更以降、独自のコードには Apache-2.0 が適用されます。以前の MIT 版には引き続き MIT が適用されます。素材や第三者の著作物については [NOTICE](NOTICE) をご覧ください。
+
+---
+
 **把自己的練習題帶進地牢。選職業、養夥伴，用答題和技能挑戰三章深淵。**
 
 ![遊戲內營地，顯示玩家角色、夥伴、篝火、池塘與功能選單](docs/camp.png)
