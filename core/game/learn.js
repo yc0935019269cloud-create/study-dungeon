@@ -295,7 +295,7 @@ const LEARN_UI = (() => {
       if (words) L.push('互動畫面上的文字：' + cut(words, 600));
       L.push('（這是互動動畫，AI 看不到畫面）');
     } else if (s.type === 'trial') {
-      L.push('試煉關：從固定題庫抽出聽力選字母／選字、字塊拆字／組字練習，答錯會重出，不計入存檔分數。');
+      L.push(s.title,s.body,'答錯會重出，不計入存檔分數。');
     } else if (s.type === 'flashcards') {
       L.push(`標題：${s.title || '單字卡'}`, s.body || '', ...(s.cards || []).map(x => `${x.ch}｜${x.tag}｜${x.zy}｜${x.how}`));
     } else if (s.type === 'letters') {
@@ -1182,6 +1182,27 @@ const LEARN_UI = (() => {
         renderCheck(box, s, review ? { onDone: () => { ready(); pageMoved({ done: true }); } }
           : { onWrong: onWrongHit, onDone: (firstOk, ok) => { tally(firstOk); if (ok) onRightHit(firstOk); if (!firstOk) addRev(s.id, true); save(); ready(); focusNext(); pageMoved({ done: true }); } });
         body._key = e => box._key ? box._key(e) : false;
+      } else if (s.type === 'diagram') {
+        renderDiagram(body, head, s, `${p.id}/${l.id}/${st.i}`, review ? { onItem: () => {}, onWrong: () => {}, onDone: () => ready() } : {
+          onItem: (firstOk, ok) => { tally(firstOk); if (ok) onRightHit(firstOk); },
+          onWrong: onWrongHit, onDone: () => { save(); ready(); focusNext(); }
+        });
+      } else if (s.type === 'termlist') {
+        renderTermlist(body, head, s); ready();
+      } else if (s.type === 'interactive') {
+        renderInteractive(body, head, s);
+        ready();
+      } else if (s.type === 'trial') {
+        renderTrial(body, head, s, `${p.id}/${l.id}/${st.i}`); ready();
+      } else if (s.type === 'flashcards') {
+        renderFlashcards(body, head, s, `${p.id}/${l.id}/${st.i}`);
+        ready();
+      } else if (s.type === 'letters') {
+        renderLetters(body, head, s);
+        ready();
+      } else if (s.type === 'sheet') {
+        renderSheet(body, head, s);
+        ready();
       } else if (s.type === 'example') {
         let shown = 0;
         body.innerHTML = head + `<h3>${U.esc(s.title || '範例')}</h3><div class="lp-prob">${md(s.problem)}</div><div class="lp-steps"></div>
@@ -1333,6 +1354,324 @@ const LEARN_UI = (() => {
     else if (jump != null && jump > R.far) setTimeout(() => U.toast('這一頁還沒讀到，先從目前的進度開始'), 200);
     step();
     pinBattle();
+  }
+  function renderTermlist(body, head, s) {
+    const groups = s.groups || [];
+    body.innerHTML = head + `<h3>${U.esc(s.title || '構造清單')}</h3>${md(s.body || '')}<div class="term-tools"><label>搜尋 <input class="px-in term-search" type="search" placeholder="中文或 English"></label><button type="button" class="px-btn small term-open">全部展開</button><button type="button" class="px-btn small term-close">全部收起</button></div>` + groups.map((g, gi) => `<section class="term-group"><h4>${U.esc(g.name)}</h4>${g.note ? `<p>${U.esc(g.note)}</p>` : ''}${g.items.map((x, ii) => `<div class="term-item" data-gi="${gi}" data-ii="${ii}"><div class="term-row"><span>${x.star ? '⭐ ' : ''}${U.esc(x.zh)}${termStar(x)}${x.tag ? `<small>${U.esc(x.tag)}</small>` : ''}${x.count != null ? `<small>提及 ${x.count} 次</small>` : ''}</span><span>${U.esc(x.en)}</span><button type="button" class="px-btn small term-speak" aria-label="播放 ${U.esc(x.en)} 發音">🔊</button><button type="button" class="px-btn small term-toggle" aria-expanded="false">📍 位置</button></div><div class="term-views" hidden></div></div>`).join('')}</section>`).join('');
+    const setOpen = (row, open) => {
+      const panel = row.querySelector('.term-views'), button = row.querySelector('.term-toggle');
+      if (open && !panel.dataset.loaded) {
+        const item = groups[+row.dataset.gi].items[+row.dataset.ii];
+        panel.innerHTML = item.views.length ? item.views.map(v => `<figure><div class="dg-wrap"><img class="lp-img" src="${U.esc(U.img(v.img))}" alt="${U.esc(v.title)}">${U.termMark(v)}</div><figcaption>${U.esc(v.title)}<br><small>${U.esc(v.from)}</small></figcaption></figure>`).join('') : '<p>暫無圖（之後補）</p>';
+        panel.dataset.loaded = '1';
+      }
+      panel.hidden = !open; button.setAttribute('aria-expanded', String(open));
+    };
+    body.querySelectorAll('.term-item').forEach(row => {
+      const item = groups[+row.dataset.gi].items[+row.dataset.ii];
+      row.querySelector('.term-speak').onclick = () => { speakLocal(item.en,'en'); };
+      row.querySelector('.term-toggle').onclick = () => setOpen(row, row.querySelector('.term-views').hidden);
+    });
+    body.querySelector('.term-open').onclick = () => body.querySelectorAll('.term-item:not([hidden])').forEach(row => setOpen(row, true));
+    body.querySelector('.term-close').onclick = () => body.querySelectorAll('.term-item').forEach(row => setOpen(row, false));
+    body.querySelector('.term-search').oninput = e => {
+      const q = e.target.value.trim().toLowerCase();
+      body.querySelectorAll('.term-item').forEach(row => { const x = groups[+row.dataset.gi].items[+row.dataset.ii]; row.hidden = !(`${x.zh} ${x.en} ${(x.abbreviations || []).join(" ")}`.toLowerCase().includes(q)); });
+      body.querySelectorAll('.term-group').forEach(g => { g.hidden = !g.querySelector('.term-item:not([hidden])'); });
+    };
+  }
+
+  function renderDiagram(body, head, s, pinKey, cb) {
+    D.pins = D.pins || {};
+    const ov = D.pins[pinKey] || {};
+    const pts = s.points.map((pt, i) => Object.assign({}, pt, ov[i] ? { x: ov[i][0], y: ov[i][1] } : {}));
+    const [packId, lessonId] = pinKey.split('/'), p = PK[packId], l = p?.lessons.find(x => x.id === lessonId);
+    const pointStar = pt => p && l ? starButton(termRef(p, l, s, pt)) : '';
+    const mode = s.mode || 'both';
+    const unplaced = pts.map((pt, i) => (pt.x == null || pt.y == null || isNaN(pt.x) || isNaN(pt.y)) ? i : -1).filter(i => i >= 0);
+    body.innerHTML = head + `<h3>${U.esc(s.title || '看圖認識')}</h3>${s.body ? md(s.body) : ''}
+      <div class="dg"><div class="dg-wrap" id="dgWrap"><img src="${U.esc(U.img(s.img))}" alt="">${pts.map((pt, i) => `<button class="dg-pin" data-i="${i}" style="left:${pt.x}%;top:${pt.y}%">${i + 1}</button>`).join('')}</div>
+      <div class="dg-side" id="dgSide"></div></div>${s.source ? `<div class="lp-src">圖片來源：${inl(s.source)}</div>` : ''}`;
+    const side = U.$('#dgSide', body), pins = U.$$('.dg-pin', body), wrap = U.$('#dgWrap', body);
+    /* 標記點太靠近時（手機版圖片只有 300px 寬）：縮小圓點並把重疊的點稍微推開，只改畫面位置、不改資料 */
+    const spread = () => {
+      const img = wrap.querySelector('img'), r = img && img.getBoundingClientRect();
+      if (!r || !r.width) return;
+      const base = Store.settings.pinSize || 18, pin = r.width < 420 ? Math.max(8, Math.round(base * .83)) : base, P = []; // 大小可在「設定」調整；點擊範圍另由 ::before 放大
+      wrap.style.setProperty('--pin', pin + 'px');
+      pins.forEach((b, i) => { if (pts[i].x != null && !isNaN(pts[i].x)) P.push({ b, ox: pts[i].x / 100 * r.width, oy: pts[i].y / 100 * r.height, x: pts[i].x / 100 * r.width, y: pts[i].y / 100 * r.height }); });
+      for (let it = 0; it < 40; it++) {
+        let moved = false;
+        for (let a = 0; a < P.length; a++) for (let c = a + 1; c < P.length; c++) {
+          let dx = P[c].x - P[a].x, dy = P[c].y - P[a].y, d = Math.hypot(dx, dy);
+          if (d >= pin - 2) continue;
+          if (d < 0.01) { dx = 1; dy = 0; d = 1; }
+          const k = (pin - 2 - d) / 2 / d;
+          P[a].x -= dx * k; P[a].y -= dy * k; P[c].x += dx * k; P[c].y += dy * k; moved = true;
+        }
+        P.forEach(p => { // 最多離原位 14px，且留在圖內
+          const ddx = p.x - p.ox, ddy = p.y - p.oy, dd = Math.hypot(ddx, ddy);
+          if (dd > 14) { p.x = p.ox + ddx / dd * 14; p.y = p.oy + ddy / dd * 14; }
+          p.x = Math.min(Math.max(p.x, pin / 2), r.width - pin / 2); p.y = Math.min(Math.max(p.y, pin / 2), r.height - pin / 2);
+        });
+        if (!moved) break;
+      }
+      P.forEach(p => { p.b.style.left = (p.x / r.width * 100) + '%'; p.b.style.top = (p.y / r.height * 100) + '%'; });
+    };
+    const place = () => { pins.forEach((b, i) => { const ok = pts[i].x != null && !isNaN(pts[i].x); b.style.display = ok ? '' : 'none'; if (ok) { b.style.left = pts[i].x + '%'; b.style.top = pts[i].y + '%'; } }); spread(); };
+    place();
+    { const im = wrap.querySelector('img'); if (im) { im.addEventListener('load', spread); if (window.ResizeObserver) new ResizeObserver(spread).observe(wrap); } }
+    /* 標記位置設定：AI 沒給座標、或位置不準時，依序點圖上的正確位置（存在這台電腦） */
+    const setup = (list, then) => {
+      let k = 0;
+      const askPin = () => {
+        if (k >= list.length) { wrap.onclick = null; wrap.classList.remove('setting'); D.pins[pinKey] = Object.fromEntries(pts.map((pt, i) => [i, [pt.x, pt.y]]).filter(([, v]) => v[0] != null)); save(); SFX.play('correct'); then(); return; }
+        const i = list[k];
+        side.innerHTML = `<div class="dg-info"><b class="gold-t">📍 設定標記位置（${k + 1}/${list.length}）</b><p>請在圖上點出「<b>${U.esc(pts[i].name)}</b>」的位置${pts[i].x != null ? '（目前位置已標示，點新的位置修正）' : ''}。</p>
+          <div class="row"><button class="px-btn small" id="dgSkip">${pts[i].x != null ? '位置正確，下一個' : '跳過'}</button><button class="px-btn small" id="dgStop">完成</button></div><p class="dim small-t">設定只存在這台電腦的瀏覽器。</p></div>`;
+        pins.forEach((b, j) => b.classList.toggle('on', j === i));
+        U.$('#dgSkip', body).onclick = e => { e.stopPropagation(); k++; askPin(); };
+        U.$('#dgStop', body).onclick = e => { e.stopPropagation(); k = list.length; askPin(); };
+      };
+      wrap.classList.add('setting');
+      wrap.onclick = e => {
+        if (k >= list.length) return;
+        const r = wrap.querySelector('img').getBoundingClientRect();
+        const i = list[k]; pts[i].x = Math.round((e.clientX - r.left) / r.width * 1000) / 10; pts[i].y = Math.round((e.clientY - r.top) / r.height * 1000) / 10;
+        place(); SFX.play('click'); k++; askPin();
+      };
+      askPin();
+    };
+    let hide = false;
+    const explore = () => {
+      side.innerHTML = `<div class="dg-info" id="dgInfo"><span class="dim">點圖上的數字（或下面的名稱）看說明</span></div>
+        <ol class="dg-list">${pts.map((pt, i) => `<li data-i="${i}"><span class="dg-name ${hide ? 'hid' : ''}">${U.esc(pt.name)}</span></li>`).join('')}</ol>
+        <div class="row"><button class="px-btn small" id="dgHide">${hide ? '顯示名稱' : '遮住名稱（自我測驗）'}</button><button class="px-btn small" id="dgFix" title="標記位置不準時，可以自己修正">📍 調整標記</button>${mode !== 'explore' ? '<button class="px-btn gold" id="dgQuiz">🎯 開始辨識測驗</button>' : ''}</div>`;
+      const show = i => {
+        pins.forEach((b, j) => b.classList.toggle('on', j === i)); U.$$('.dg-list li', side).forEach((li, j) => li.classList.toggle('on', j === i));
+        const english = pts[i].name.match(/[A-Za-z].*$/)?.[0];
+        U.$('#dgInfo', body).innerHTML = `<div class="knowledge-term-heading"><b class="gold-t">${i + 1}. ${U.esc(pts[i].name)}</b>${pointStar(pts[i])}${english ? `<button type="button" class="dg-pronounce" aria-label="播放 ${U.esc(english)} 發音" title="播放英文發音">🔊</button>` : ''}</div>${pts[i].desc ? md(pts[i].desc) : ''}`;
+        const voice = side.querySelector('.dg-pronounce');
+        if (voice) voice.onclick = () => { if (typeof GLOSS !== 'undefined') GLOSS.speak(english); };
+        SFX.play('click');
+      };
+      pins.forEach(b => b.onclick = () => show(+b.dataset.i));
+      U.$$('.dg-list li', side).forEach(li => li.onclick = e => { if (!e.target.closest('[data-knowledge-star]')) show(+li.dataset.i); });
+      U.$('#dgHide', body).onclick = () => { hide = !hide; explore(); };
+      U.$('#dgFix', body).onclick = () => setup(pts.map((pt, i) => i), explore);
+      const qb = U.$('#dgQuiz', body); if (qb) qb.onclick = quiz;
+      if (mode === 'explore') cb.onDone();
+    };
+    const quiz = () => {
+      const qs = U.shuffle(pts.map((pt, i) => i).filter(i => pts[i].x != null && !isNaN(pts[i].x))).slice(0, Math.min(5, pts.length));
+      let k = 0, tries = 0;
+      pins.forEach(b => b.classList.remove('on', 'good', 'bad'));
+      const ask = () => {
+        if (k >= qs.length) { side.innerHTML = `<div class="dg-info"><b class="green-t">辨識測驗完成！</b><p class="small-t">可以再點圖上的數字複習。</p></div>`; pins.forEach(b => { b.onclick = () => { const i = +b.dataset.i; side.innerHTML = `<div class="dg-info"><b class="gold-t">${i + 1}. ${U.esc(pts[i].name)}</b>${pts[i].desc ? md(pts[i].desc) : ''}</div>`; }; }); cb.onDone(); return; }
+        tries = 0;
+        side.innerHTML = `<div class="dg-info"><span class="dim small-t">第 ${k + 1} / ${qs.length} 題</span><p class="dg-ask">哪一個是「<b class="gold-t">${U.esc(pts[qs[k]].name)}</b>」？</p><div id="dgFb" class="small-t"></div></div>`;
+        pins.forEach(b => b.onclick = () => {
+          const i = +b.dataset.i, want = qs[k];
+          if (i === want) {
+            b.classList.add('good'); SFX.play('correct'); cb.onItem(tries === 0, true);
+            U.$('#dgFb', body).innerHTML = `<b class="green-t">✔ 正確！</b>${pts[want].desc ? md(pts[want].desc) : ''}`;
+            pins.forEach(x => x.onclick = null); k++; setTimeout(() => { pins.forEach(x => x.classList.remove('good', 'bad')); ask(); }, 1300);
+          } else {
+            tries++; b.classList.add('bad'); SFX.play('wrong'); cb.onWrong();
+            if (tries === 1) noteTermMiss(pinKey, pts[want].name);
+            setTimeout(() => b.classList.remove('bad'), 500);
+            U.$('#dgFb', body).innerHTML = `<span class="red-t">那是「${U.esc(pts[i].name)}」。</span>${tries >= 2 ? '' : '再找找看！'}`;
+            if (tries >= 2) {
+              pins[want].classList.add('good'); cb.onItem(false, false); addRevDiagram();
+              pins.forEach(x => x.onclick = null); k++; setTimeout(() => { pins.forEach(x => x.classList.remove('good', 'bad')); ask(); }, 1800);
+            }
+          }
+        });
+      };
+      ask();
+    };
+    const addRevDiagram = () => {};
+    const start = () => (mode === 'quiz' ? quiz() : explore());
+    if (unplaced.length) { side.innerHTML = ''; setup(unplaced, start); } else start();
+  }
+  function renderLetters(body, head, s) {
+    const all = [];
+    (s.groups || []).forEach((g, gi) => g.items.forEach((x, ii) => all.push({ g, gi, x })));
+    const seen = new Set();
+    body.innerHTML = head + `<h3>${U.esc(s.title || '字母')}</h3>${s.body ? md(s.body) : ''}` +
+      (s.groups || []).map((g, gi) => `<section class="kl-g"><h4>${U.esc(g.name)}</h4>${g.desc ? `<div class="kl-gd">${md(g.desc)}</div>` : ''}<div class="kl-grid">${g.items.map(x => {
+        const k = all.findIndex(a => a.x === x);
+        return `<button class="kl-t${x.init ? ' kl-init' : ''}" data-k="${k}"${x.init ? ' aria-label="' + U.esc(x.ch) + '，字首和詞中念法不同"' : ''}>${x.init ? '<i class="kl-mark">字首</i>' : ''}<b lang="${U.esc(s.lang || '')}">${U.esc(x.ch)}</b><small>${U.esc(x.roman || '')}</small></button>`;
+      }).join('')}</div></section>`).join('');
+    const say = (t, auto) => { if (t) speakLocal(t,s.lang,auto); else if (!auto) U.toast('這台裝置沒辦法播放聲音'); };
+    const open = k => {
+      let m = null;
+      const draw = () => {
+        const { g, x } = all[k];
+        seen.add(k); const tile = body.querySelector(`.kl-t[data-k="${k}"]`); if (tile) tile.classList.add('seen');
+        m.body.innerHTML = `<div class="kl-d"><div class="kl-dh"><b class="kl-big" lang="${U.esc(s.lang || '')}">${U.esc(x.ch)}</b><div><div class="kl-nm">${U.esc(x.name || '')}</div>${x.roman ? `<div class="kl-zy">近似音 <b>${U.esc(x.roman)}</b></div>` : ''}<div class="dim small-t">${U.esc(g.name)}</div></div></div>
+          <div class="kl-say">${(x.say || []).map((v, i) => `<button class="px-btn small blue" data-say="${i}">🔊 ${U.esc(v.label)}<span lang="${U.esc(s.lang || '')}">${U.esc(v.t)}</span>${v.roman ? `<small>${U.esc(v.roman)}</small>` : ''}</button>`).join('')}</div>
+          ${x.init ? `<div class="kl-initbox"><b>⚑ 字首和詞中念法不同</b>${md(x.init.txt || '')}${x.init.ex ? `<div class="kl-ex"><button class="px-btn small" data-init-ex>🔊 <span lang="${U.esc(s.lang || '')}">${U.esc(x.init.ex.w)}</span></button> <span class="dim">${U.esc(x.init.ex.roman || '')}</span> ${U.esc(x.init.ex.zh || '')}${x.init.ex.hint ? `<small class="kl-hint">${U.esc(x.init.ex.hint)}</small>` : ''}</div>` : ''}</div>` : ''}
+          ${x.img ? `<img class="kl-img" src="${U.esc(U.img(x.img))}" alt="${U.esc(x.ch + ' 的字形由來')}">` : ''}
+          <div class="kl-desc">${md(x.desc || '')}</div>
+          ${x.ex ? `<div class="kl-ex"><b>例字</b> <button class="px-btn small" data-ex>🔊 <span lang="${U.esc(s.lang || '')}">${U.esc(x.ex.w)}</span></button> <span class="dim">${U.esc(x.ex.roman || '')}</span> ${U.esc(x.ex.zh || '')}</div>` : ''}
+          <div class="row kl-nav"><button class="px-btn small" data-nav="-1"${k ? '' : ' disabled'}>◀ 上一個</button><span class="dim small-t">${k + 1} / ${all.length}</span><button class="px-btn small" data-nav="1"${k < all.length - 1 ? '' : ' disabled'}>下一個 ▶</button></div></div>`;
+        m.body.querySelectorAll('[data-say]').forEach(b => { b.onclick = () => say(x.say[+b.dataset.say].t); });
+        const ex = m.body.querySelector('[data-ex]'); if (ex) ex.onclick = () => say(x.ex.w);
+        const iex = m.body.querySelector('[data-init-ex]'); if (iex) iex.onclick = () => say(x.init.ex.w);
+        m.body.querySelectorAll('[data-nav]').forEach(b => { b.onclick = () => go(+b.dataset.nav); });
+        if ((x.say || []).length) say(x.say[0].t, true);
+      };
+      const go = d => { const n = k + d; if (n < 0 || n >= all.length) return; k = n; draw(); };
+      const onKey = e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { go(e.key === 'ArrowRight' ? 1 : -1); e.preventDefault(); e.stopPropagation(); } };
+      m = U.modal({ title: U.esc(s.title || '字母'), body: '', onClose: () => document.removeEventListener('keydown', onKey, true) });
+      m.el.classList.add('kl-modal');
+      document.addEventListener('keydown', onKey, true);
+      draw();
+    };
+    body.querySelectorAll('.kl-t').forEach(b => { b.onclick = () => open(+b.dataset.k); });
+  }
+  function renderFlashcards(body, head, s, context) {
+    const cards = s.cards || [], key = `kfc/${context}`;
+    let known = new Set();
+    try { const a = D.known?.[key]; if (Array.isArray(a)) known = new Set(a.filter(i => Number.isInteger(i) && i >= 0 && i < cards.length)); } catch (_) {}
+    const persist = () => { try { (D.known ||= {})[key]=[...known]; save(); } catch (_) {} };
+    let filter = '全部', shuffle = false, deck = [], history = [], pos = 0, back = false, busy = false;
+    body.innerHTML = head + `<h3>${U.esc(s.title || '單字卡')}</h3>${md(s.body || '')}<div class="kfc-root" tabindex="0" aria-label="單字卡自我檢查"></div>`;
+    const root = body.querySelector('.kfc-root');
+    const matches = i => filter === '全部' || cards[i].tag === filter;
+    const speak = () => { const c = cards[deck[pos]]; if(c)speakLocal(c.ch,s.lang); };
+    const start = ids => {
+      deck = ids || cards.map((_, i) => i).filter(i => matches(i) && !known.has(i));
+      if (shuffle) for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+      history = []; pos = 0; back = busy = false; draw();
+    };
+    const flip = () => {
+      if (busy || pos >= deck.length) return;
+      back = !back;
+      const c = root.querySelector('.kfc-card'); c.classList.toggle('kfc-flipped', back);
+      c.setAttribute('aria-label', back ? '單字卡背面，按空白鍵翻面' : '單字卡正面，按空白鍵翻面');
+      root.querySelector('.kfc-front').setAttribute('aria-hidden', String(back));
+      root.querySelector('.kfc-back').setAttribute('aria-hidden', String(!back));
+      root.querySelector('[data-kfc-speak]').tabIndex = back ? 0 : -1;
+      if (back) speak();
+    };
+    const grade = yes => {
+      if (busy || pos >= deck.length) return;
+      busy = true;
+      const i = deck[pos], was = known.has(i);
+      history.push({ i, yes, was });
+      if (yes) known.add(i); else known.delete(i);
+      persist();
+      const mover = root.querySelector('.kfc-mover');
+      mover.classList.add('kfc-flying'); mover.style.transform = `translateX(${yes ? -140 : 140}%) rotate(${yes ? -20 : 20}deg)`; mover.style.opacity = '0';
+      setTimeout(() => { if (!root.isConnected) return; pos++; back = busy = false; draw(); }, 230);
+    };
+    const undo = () => {
+      if (busy || !history.length) return;
+      const h = history.pop(); if (h.was) known.add(h.i); else known.delete(h.i);
+      persist(); pos--; back = false; draw();
+    };
+    const reset = () => { if (busy) return; known.clear(); persist(); start(); };
+    const keydown = e => {
+      if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || e.target.closest('input,textarea,select') || document.querySelector('.modal-bg')) return false;
+      if (e.key === ' ') { flip(); return true; }
+      if (e.key === 'ArrowLeft') { grade(true); return true; }
+      if (e.key === 'ArrowRight') { grade(false); return true; }
+      return false;
+    };
+    root.onkeydown = e => { if (keydown(e)) { e.preventDefault(); e.stopPropagation(); } };
+    body._key = keydown;
+    function draw() {
+      const focused = root.contains(document.activeElement);
+      const yes = history.filter(h => h.yes).length, no = history.length - yes, c = cards[deck[pos]];
+      root.innerHTML = `<div class="kfc-filters">${[...new Set(['全部',...cards.map(c=>c.tag)])].map(t => `<button class="px-btn small" data-kfc-filter="${U.esc(t)}" aria-pressed="${filter === t}">${U.esc(t)}</button>`).join('')}</div>
+        <div class="kfc-toolbar"><span class="kfc-progress">第 ${deck.length ? Math.min(pos + 1, deck.length) : 0} / ${deck.length}</span><button class="px-btn small" data-kfc-shuffle aria-pressed="${shuffle}">🔀 打亂：${shuffle ? '開' : '關'}</button></div>
+        <div class="kfc-counts" aria-live="polite">會念了 <b data-kfc-yes>${yes}</b>　還不會 <b data-kfc-no>${no}</b></div>
+        ${c ? `<div class="kfc-viewport"><div class="kfc-mover"><div class="kfc-hint kfc-yes">會念了</div><div class="kfc-hint kfc-no">還不會</div><div class="kfc-card" role="button" tabindex="0" aria-label="單字卡正面，按空白鍵翻面">
+          <div class="kfc-face kfc-front" aria-hidden="false"><span class="kfc-tag kfc-tag-${c.tag === '子音' ? 'c' : c.tag === '母音' ? 'v' : 'f'}">${U.esc(c.tag)}</span>${c.init ? '<span class="kfc-mark">字首變音</span>' : ''}<b lang="${U.esc(s.lang)}">${U.esc(c.ch)}</b><small>點一下翻面</small></div>
+          <div class="kfc-face kfc-back" aria-hidden="true"><b class="kfc-zy">${U.esc(c.zy)}</b><p>${U.esc(c.how)}</p>${c.init ? `<div class="kfc-init">⚑ ${U.esc(c.init)}</div>` : ''}<div><button class="px-btn" data-kfc-speak tabindex="-1" aria-label="播放發音">🔊</button> <small>${U.esc(c.say?.roman || '')}</small></div></div>
+        </div></div></div><div class="kfc-actions"><button class="px-btn" data-kfc-grade="yes">← 會念了</button><button class="px-btn" data-kfc-grade="no">還不會 →</button></div>` : `<div class="kfc-summary" aria-live="polite"><h4>${no ? '這輪練習結束' : '完成！這些字母都會念了'}</h4><p>會念了 ${yes} 張、還不會 ${no} 張</p>${no ? `<button class="px-btn blue" data-kfc-retry>只練還不會的 ${no} 張</button>` : '<p>可以切換分類，或全部重來再檢查一次。</p>'}</div>`}
+        <div class="kfc-actions"><button class="px-btn small" data-kfc-undo ${!history.length || busy ? 'disabled' : ''}>↶ 上一張</button><button class="px-btn small" data-kfc-reset>全部重來</button></div>`;
+      root.querySelectorAll('[data-kfc-filter]').forEach(b => b.onclick = () => { if (busy) return; filter = b.dataset.kfcFilter; start(); });
+      if (focused) root.focus({ preventScroll: true });
+      root.querySelector('[data-kfc-shuffle]').onclick = () => {
+        if (busy) return; shuffle = !shuffle;
+        const rest = deck.slice(pos);
+        if (shuffle) for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+        else rest.sort((a, b) => a - b);
+        deck = deck.slice(0, pos).concat(rest); back = false; draw();
+      };
+      root.querySelectorAll('[data-kfc-grade]').forEach(b => b.onclick = () => grade(b.dataset.kfcGrade === 'yes'));
+      root.querySelector('[data-kfc-undo]').onclick = undo;
+      root.querySelector('[data-kfc-reset]').onclick = reset;
+      const retry = root.querySelector('[data-kfc-retry]'); if (retry) retry.onclick = () => start(history.filter(h => !h.yes).map(h => h.i));
+      if (!c) return;
+      root.querySelector('[data-kfc-speak]').onclick = e => { e.stopPropagation(); speak(); };
+      const card = root.querySelector('.kfc-card'), mover = root.querySelector('.kfc-mover');
+      let drag = null;
+      card.onpointerdown = e => {
+        if (busy || !e.isPrimary || e.button !== 0 || e.target.closest('[data-kfc-speak]')) return;
+        drag = { id: e.pointerId, x: e.clientX, y: e.clientY, at: performance.now(), moved: 0 };
+        card.setPointerCapture(e.pointerId); card.focus({ preventScroll: true }); mover.classList.add('kfc-dragging');
+      };
+      card.onpointermove = e => {
+        if (!drag || e.pointerId !== drag.id) return;
+        const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+        drag.moved = Math.max(drag.moved, Math.hypot(dx, dy));
+        mover.style.transform = `translate(${dx}px,${dy * .18}px) rotate(${dx / 22}deg)`;
+        root.querySelector('.kfc-yes').style.opacity = Math.min(1, Math.max(0, -dx / 70));
+        root.querySelector('.kfc-no').style.opacity = Math.min(1, Math.max(0, dx / 70));
+      };
+      const release = (e, cancel) => {
+        if (!drag || e.pointerId !== drag.id) return;
+        const d = drag; drag = null; mover.classList.remove('kfc-dragging');
+        const dx = e.clientX - d.x, velocity = Math.abs(dx) / Math.max(1, performance.now() - d.at);
+        if (!cancel && (Math.abs(dx) > card.offsetWidth * .3 || (Math.abs(dx) > 35 && velocity > .65))) grade(dx < 0);
+        else { mover.style.transform = ''; root.querySelectorAll('.kfc-hint').forEach(x => x.style.opacity = 0); if (!cancel && d.moved < 10 && Math.hypot(dx, e.clientY - d.y) < 10) flip(); }
+      };
+      card.onpointerup = e => release(e, false);
+      card.onpointercancel = e => release(e, true);
+      card.onlostpointercapture = e => { if (drag) release(e, true); };
+    }
+    start();
+  }
+
+  function speakLocal(text,lang='en',auto=false){
+    const synth=window.speechSynthesis;
+    const voice=synth?.getVoices().find(v=>v.localService&&v.lang.split('-')[0]===lang.split('-')[0]);
+    if(!voice){if(!auto)U.toast('請先安裝這個語言的本機語音');return}
+    const u=new SpeechSynthesisUtterance(text);u.voice=voice;u.lang=voice.lang;
+    synth.cancel();synth.speak(u)
+  }
+  // 互動頁只接受資料，不執行匯入檔的程式或樣式。
+  function renderInteractive(body,head,s){
+    body.innerHTML=head+'<h3>'+U.esc(s.title)+'</h3>'+md(s.body)+md(s.task)+
+      '<div class="row">'+s.states.map(x=>'<button class="px-btn" data-state>'+U.esc(x.label)+'</button>').join('')+'</div><output aria-live="polite"></output>'
+    const buttons=U.$$('[data-state]',body)
+    buttons.forEach((b,i)=>b.onclick=()=>{
+      buttons.forEach(x=>x.setAttribute('aria-pressed',String(x===b)))
+      body.querySelector('output').innerHTML=md(s.states[i].result)
+    })
+  }
+  function renderSheet(body,head,s){
+    body.innerHTML=head+'<h3>'+U.esc(s.title)+'</h3>'+md(s.body)+s.points.map(x=>'<div class="lp-step">'+md(x)+'</div>').join('')
+    for(const id of s.qids){
+      const q=Store.Q[id],b=U.h('<button class="px-btn small" data-example>'+U.esc(q.stem)+'</button>')
+      b.onclick=()=>QV.practiceModal(q);body.append(b)
+    }
+  }
+  function renderTrial(body,head,s){
+    const queue=[...s.qids]
+    body.innerHTML=head+'<h3>'+U.esc(s.title)+'</h3>'+md(s.body)+'<div class="trial-question"></div>'
+    const box=body.querySelector('.trial-question')
+    function next(){
+      if(!body.isConnected)return
+      if(!queue.length){box.textContent='全部答對！';return}
+      const id=queue.shift()
+      const ctl=QV.render(box,Store.Q[id],{mode:'practice',onAnswer:r=>{if(!r.ok)queue.push(id)},onNext:()=>{ctl.destroy();next()}})
+    }
+    next()
   }
   /* ---------- 複習（間隔重複） ---------- */
   /* 範圍：科目 → path 各層 → 單元 → 課；cfg.rv = { s 科目, r 範圍（g:科目␁層…／p:單元 id）, l 課 id, mode due|all, n 張數 } */

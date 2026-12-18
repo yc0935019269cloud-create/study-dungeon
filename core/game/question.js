@@ -29,6 +29,7 @@ const QV = (() => {
       html += `<details class="passage" open><summary>${U.esc(g.title || '題組')}（第 ${g.range[0]}–${g.range[1]} 題）— 點此收合/展開</summary><div class="pbody">${g.text ? `<div class="qtext">${U.md(g.text)}</div>` : ''}${g.imgs.map(s => imgHTML(s, g.marks)).join('')}</div></details>`;
     }
     if (q.stem) html += `<div class="qtext">${U.md(q.stem)}</div>`;
+    if (q.audio) html += '<audio controls preload="none" style="max-width:100%" src="'+U.esc(Realm.media(q.audio))+'"></audio>';
     if (q.imgs.length) html += q.imgs.map((s, i) => imgHTML(s, i === 0 ? q.marks : null)).join('');
     if (!q.stem && !q.imgs.length) html += `<div class="qprompt">請依上方題組內容，作答<b>第 ${q.n} 題</b>${q.opts > 5 ? `（選項 A–${String.fromCharCode(64 + q.opts)}）` : ''}</div>`;
     if (withChoices && (q.type === 'single' || q.type === 'multi')) {

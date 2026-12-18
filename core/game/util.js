@@ -227,7 +227,7 @@ const U = (() => {
     }
     return false;
   }
-  const img = p => IMGMAP[p] || p;
+  const img = p => IMGMAP[p] || Realm.media(p) || p;
 
   /* 浮動小工具視窗（計算機、計算紙、AI 助教）右下角的調整大小把手。
    * opt：{ key, minW, minH, apply(w, h), reset() }；大小記在 Realm.storage 'winsize'（每台裝置各自記，不進存檔）。

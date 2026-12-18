@@ -82,15 +82,42 @@ const HeroAnim = (() => {
     return { x: (frame % 4) * w, y: Math.floor(frame / 4) * h, w, h,
       pivotX: w / 2, pivotY: h * .96, scaleH: h };
   }
+  function loading(canvas,a,item) {
+    const box=canvas.parentElement;
+    let msg=box.querySelector('.hero-loading');
+    if (item.status==='ready') { if(msg)msg.remove(); return; }
+    if(!msg){
+      msg=document.createElement('span');msg.className='hero-loading';
+      msg.style.cssText='position:absolute;inset:0;display:grid;place-items:center;font:12px/1.3 sans-serif;text-align:center;color:#ffeab0;background:#201a37dd;pointer-events:auto;z-index:6';
+      msg.setAttribute('role','status');box.append(msg);
+    }
+    if(msg.dataset.state===item.status)return;
+    msg.dataset.state=item.status;
+    msg.textContent=item.status==='error'?'角色載入失敗，按此重試':'角色載入中…';
+    if(item.status==='error'){
+      msg.setAttribute('role','button');msg.tabIndex=0;msg.style.cursor='pointer';
+      msg.onclick=e=>{e.preventDefault();e.stopPropagation();imageCache.delete(a.id);msg.remove();render(canvas,performance.now());};
+      msg.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();msg.click();}};
+    }
+  }
+  function inkStart(target,variant){
+    const canvas=canvasOf(target);if(!canvas)return;
+    const st=state(canvas),start=performance.now();
+    st.action={kind:'ink',variant,start,duration:185};st.last='';
+    render(canvas,start);
+  }
   function render(canvas, now) {
     const a = get(canvas.parentElement.dataset.heroActor); if (!a) return;
-    const item = load(a); if (item.status !== 'ready') return;
+    const item = load(a); if(item.status!=='ready'||canvas.parentElement.lastElementChild!==canvas) loading(canvas,a,item); if (item.status !== 'ready') return;
     const st = state(canvas), action = st.action;
     let frame = 0, x = 0, y = 0, rot = 0, pulse = 1, progress = 0;
     if (action) {
       progress = Math.min(1, (now - action.start) / action.duration);
       if (progress >= 1) { st.action = null; }
-      else if (action.kind === 'critical') {
+      else if (action.kind === 'ink') {
+        frame=progress<.56?2+action.variant:6;
+        x=Math.round(6*(1-progress));y=-2;rot=(1-progress)*.06;
+      } else if (action.kind === 'critical') {
         frame = progress < .36 ? 6 : progress < .82 ? 7 : 0;
         x = progress < .36 ? -3 : progress < .75 ? 4 : 0;
         y = progress < .36 ? 1 : -2;
@@ -171,7 +198,7 @@ const HeroAnim = (() => {
       render(canvas,now);
     });
   },65);
-  return {ACTORS,get,html,play,frame,load,timing,get cacheSize(){return imageCache.size;},cacheLimit:CACHE_LIMIT};
+  return {ACTORS,get,html,play,frame,inkStart,load,timing,get cacheSize(){return imageCache.size;},cacheLimit:CACHE_LIMIT};
 })();
 window.HeroAnim=HeroAnim;
 {
