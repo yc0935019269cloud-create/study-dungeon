@@ -18,7 +18,7 @@ def files():
 def build():
  out=root/'dist';out.mkdir(exist_ok=True)
  with zipfile.ZipFile(out/'study-dungeon.zip','w',compression=zipfile.ZIP_STORED)as z:
-  for f in files()+['NOTICE','LICENSE','README.md','docs/ART_PROVENANCE.md','docs/ASSETS.tsv','docs/MUSIC.md','docs/ENGINE.md','docs/AI.md','docs/原站接入計畫.md','docs/PAGES.md','tools/pages.py','docs/unit.schema.json','docs/TESTING.md','docs/玩法對照表.md','docs/camp.png','tools/site.py']:
+  for f in files()+['NOTICE','LICENSE','README.md','docs/ART_PROVENANCE.md','docs/ASSETS.tsv','docs/MUSIC.md','docs/ENGINE.md','docs/AI.md','docs/原站接入計畫.md','docs/PAGES.md','tools/pages.py','docs/unit.schema.json','docs/unit-v3.schema.json','docs/多媒體單元.md','docs/TESTING.md','docs/玩法對照表.md','docs/camp.png','tools/site.py']:
    z.write(root/f,f)
  print('dist/study-dungeon.zip')
 def serve(port):
