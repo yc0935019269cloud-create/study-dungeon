@@ -1,0 +1,25 @@
+# 內部研究筆記與測試紀錄只保留在本機
+/local/
+/docs/*
+!/docs/ART_PROVENANCE.md
+!/docs/ASSETS.tsv
+!/docs/MUSIC.md
+!/docs/ENGINE.md
+!/docs/TESTING.md
+!/docs/unit.schema.json
+!/docs/validate.py
+!/docs/test_validate.py
+!/docs/demo.json
+__pycache__/
+*.pyc
+node_modules/
+.env*
+*.log
+/dist/
+
+/docs/demo.json
+/examples/rain.json
+!/docs/玩法對照表.md
+!/docs/camp.png
+!/docs/PAGES.md
+!/docs/原站接入計畫.md

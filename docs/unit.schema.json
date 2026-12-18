@@ -1,0 +1,181 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "刷框架 v2 單元包",
+  "type": "object",
+  "required": [
+    "version",
+    "id",
+    "title",
+    "lessons",
+    "questions"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "integer",
+      "const": 2
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,47}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "pattern": "\\S"
+    },
+    "lessons": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "goal",
+          "intuition",
+          "principle",
+          "example",
+          "trap",
+          "check"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "goal": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 360,
+            "pattern": "\\S"
+          },
+          "intuition": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 360,
+            "pattern": "\\S"
+          },
+          "principle": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 360,
+            "pattern": "\\S"
+          },
+          "example": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 360,
+              "pattern": "\\S"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "trap": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 360,
+            "pattern": "\\S"
+          },
+          "check": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,47}$"
+          }
+        }
+      },
+      "minItems": 0,
+      "maxItems": 20
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "ref",
+          "stem",
+          "options",
+          "answer",
+          "steps",
+          "feedback"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,47}$"
+          },
+          "ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 360,
+            "pattern": "\\S"
+          },
+          "stem": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 360,
+            "pattern": "\\S"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 360,
+              "pattern": "\\S"
+            },
+            "minItems": 4,
+            "maxItems": 4,
+            "uniqueItems": true
+          },
+          "answer": {
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 360,
+              "pattern": "\\S"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "feedback": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 360,
+              "pattern": "\\S"
+            },
+            "minItems": 4,
+            "maxItems": 4
+          },
+          "subject": {
+            "enum": [
+              "auto",
+              "math",
+              "physics",
+              "other"
+            ]
+          }
+        }
+      },
+      "minItems": 1,
+      "maxItems": 100
+    },
+    "subject": {
+      "enum": [
+        "auto",
+        "math",
+        "physics",
+        "other"
+      ]
+    }
+  }
+}

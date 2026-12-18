@@ -1,0 +1,420 @@
+'use strict'
+const $=s=>document.querySelector(s), main=$('main'), D=Dungeon
+let lang=Number(read('lang'))||0
+if(![0,1,2].includes(lang))lang=0
+let state,personal,screen='camp',arg,toastTimer,aiAbort
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const t=k=>Lang[k]?.[lang]||k
+function read(k){try{return localStorage.getItem('dng2.'+k)||''}catch{return ''}}
+function keep(k,v){try{localStorage.setItem('dng2.'+k,v)}catch{}}
+function notify(k){const n=$('#notice');n.textContent=t(k);clearTimeout(toastTimer);toastTimer=setTimeout(()=>n.textContent='',4600)}
+function warning(k){
+  const box=$('#warning')
+  box.dataset.key=k
+  if(k&&Vault.rescue()&&!personal){
+    box.textContent=(k==='large'?t('large')+' ':'')+t('rescueHelp')+' '
+    box.insertAdjacentHTML('beforeend',btn('checkpoint','checkpoint','primary'))
+    $('main [data-action=checkpoint]')?.remove()
+    const normal=$('main [data-action=backup]')
+    if(normal)normal.disabled=true
+  }else box.textContent=t(k)
+}
+const btn=(action,label=action,cls='',disabled=false)=>'<button data-action="'+action+'" class="'+cls+'" '+(disabled?'disabled':'')+'>'+esc(t(label))+'</button>'
+const select=(id,rows,val)=>'<select id="'+id+'" aria-label="'+esc(t(id))+'">'+rows.map(([k,label])=>'<option value="'+esc(k)+'" '+(k===val?'selected':'')+'>'+esc(label)+'</option>').join('')+'</select>'
+const opts=(id,keys,val)=>select(id,keys.map(k=>[k,t(k)]),val)
+const tag=s=>'<span class="tag">'+esc(s)+'</span>'
+const row=(...xs)=>'<div class="row">'+xs.join('')+'</div>'
+const title=k=>'<h2>'+esc(t(k))+'</h2>'
+const detail=(heading,body)=>'<details><summary>'+esc(heading)+'</summary><p>'+Formula.render(body)+'</p></details>'
+const unit=id=>Links.list().find(p=>p.id===id)
+const question=()=>{const r=state.run;return r&&unit(r.unit)?.questions.find(q=>q.id===r.queue[r.index])}
+const status=(p,q)=>state.records[p.id+'/'+q.id]
+const level=()=>Math.min(100,1+Math.floor(state.xp/5))
+function save(){if(!personal)return Vault.save(state,warning)}
+function go(name='camp',data){
+  aiAbort?.abort();screen=name;arg=data
+  render();window.scrollTo(0,0)
+}
+function nav(){
+  if($('#warning').dataset.key)warning($('#warning').dataset.key)
+  document.documentElement.lang=['zh-Hant','en','ja'][lang];document.title=t('app')
+  $('header').innerHTML='<nav>'+btn('camp','◆ '+t('app'),'brand')+btn('adventure','adventure','primary')+btn('library','library',screen==='library'?'active':'')+
+    btn('style','style',screen==='style'?'active':'')+btn('ai')+btn('music','♫ '+t('music'))+
+    '<span class="spacer"></span>'+select('language',[[0,'繁中'],[1,'EN'],[2,'日本語']],lang)+'</nav>'
+  $('#language').onchange=e=>{lang=+e.target.value;keep('lang',lang)
+    if(screen==='adventure'){
+      nav()
+      const frame=$('#adventure')
+      frame.title=t('adventure')
+      frame.contentWindow.gameLocale?.change()
+      const banner=main.querySelector(':scope > div')
+      if(personal&&banner)banner.innerHTML=row(tag(t('demoMode')),btn('leave','leave','small'))
+      else if(banner)banner.innerHTML=(state.run&&unit(state.run.unit)?row(btn('battle','resume','primary')):'')+Links.recovery(true)
+    }else render()
+    Radio.render()}
+}
+const loaded=new Map()
+function actor(id,pose=0){
+  const cv=$('#actor')
+  if(!cv)return
+  const img=loaded.get(id)||new Image()
+  const draw=()=>{
+    if(!cv.isConnected)return
+    const [x,y,w,h,px,py,scale,cut]=Art.heroes[id][pose]
+    const c=cv.getContext('2d'),f=395/scale
+    c.clearRect(0,0,cv.width,cv.height);c.imageSmoothingEnabled=false
+    const l=cv.width/2-px*f,top=404-py*f
+    c.drawImage(img,x,y,w,h,l,top,w*f,h*f)
+    for(const [a,b,n] of cut)c.clearRect(l+a*f,top+b*f,n*f+1,f+1)
+  }
+  if(img.complete&&img.naturalWidth)draw()
+  else{img.onload=draw;img.src='assets/heroes/'+id+'.png';loaded.set(id,img)}
+  if(loaded.size>8)loaded.delete(loaded.keys().next().value)
+}
+function art(battle=false){
+  return '<div class="hero" style="background-image:url('+state.scene+')">'+
+    '<canvas id="actor" width="850" height="430" class="actor"></canvas><img alt="" class="pet" src="'+state.pet+'/idle0.png">'+
+    (battle?'<div class="meters" id="meters"></div><svg class="imp" viewBox="0 0 16 16" aria-hidden="true"><path fill="#221435" d="M2 1h3v2h6V1h3v4h2v9h-2v2H2v-2H0V5h2z"/><path fill="#9653da" d="M3 3h1v2h8V3h1v3h1v7H2V6h1z"/><path fill="#d69bff" d="M3 6h10v2H3z"/><path fill="white" d="M4 7h3v3H4zm5 0h3v3H9z"/><path fill="#301843" d="M6 8h1v2H6zm3 0h1v2H9zm-3 3h4v1H6z"/></svg>':
+    '<img alt="" class="deco" src="'+state.item+'"><span class="fire"></span><span class="badge">'+esc(t(Vault.job(state.hero)))+' · Lv.'+level()+'</span><span class="tag corner">◆ '+state.gems+'</span>')+'</div>'
+}
+function library(){
+  const available=Links.list()
+  return '<section>'+row(title('library'),tag(available.length+' '+t('units')))+
+    (!available.length?'<p class="muted">'+t('blank')+'</p>':available.map(p=>{
+      const due=p.questions.filter(q=>status(p,q)?.due<=Date.now()).length
+      const miss=p.questions.filter(q=>status(p,q)?.streak===0).length
+      return '<div class="tile"><h3>'+esc(p.title)+'</h3><small>'+p.questions.length+' '+t('questions')+' · '+esc(p.id)+'</small>'+
+        row(p.lessons.length?btn('learn:'+p.id,'study'):'',btn('adventure','adventure','primary'),btn('run:'+p.id,'start'),miss?btn('wrong:'+p.id,t('wrong')+' '+miss):'',due?btn('due:'+p.id,t('due')+' '+due):'')+'</div>'
+    }).join(''))+(!personal?row(btn('import'),btn('prompt'))+Links.actions():'')+'</section>'
+}
+function camp(){
+  main.innerHTML=art()+'<div class="grid"><div><section><h1>'+t('new')+'</h1><p>'+t('hint')+'</p>'+
+    row(btn('adventure','adventure','primary'),btn('demo'),btn('style'))+'</section><section>'+title('storage')+'<p class="muted">'+t('private')+'</p>'+
+    row(btn('backup','backup','',!!personal||!!Vault.rescue()),btn('restore','restore','',!!personal),!personal&&Vault.rescue()?btn('rescue'):'',!personal&&!Vault.rescue()?btn('checkpoint'):'')+'</section></div>'+library()+'</div>'
+}
+function wardrobe(){
+  const job=Vault.job(state.hero)
+  const list=(id,arr,v)=>select(id,arr.map((k,i)=>[k,t(id)+' '+(i+1)+' · '+k.replace('assets/pets/','').split('/').at(-1).replace(/\.png|scene_/g,'')]),v)
+  main.innerHTML=art()+'<section>'+title('style')+row(opts('hero',Object.keys(D.jobs),job),'<div id="skins"></div>','<div id="cost"></div>')+
+   '<p id="power"></p>'+row(list('pet',Art.pets,state.pet),list('scene',Art.scenes,state.scene),list('item',Art.items,state.item))+
+   '<p></p>'+btn('camp')+'</section>'
+  function choose(){
+    const id=$('#skin').value,j=Vault.job(id),[hp,atk,def,unlock]=D.jobs[j]
+    const cost=state.owned.includes(id)?0:state.owned.some(k=>Vault.job(k)===j)?0:unlock
+    const free=id==='knight_m2'||id.endsWith('1')
+    const price=cost+(state.owned.includes(id)||free?0:[160,180,200,240,200,220,240,260][Number(id.at(-1))-1])
+    actor(id)
+    $('#power').textContent='HP '+hp+' · '+t('power')+' '+atk+' · DEF '+def+' · '+t('hero')+' ◆ '+cost+' · '+t('skin')+' ◆ '+(price-cost)
+    $('#cost').innerHTML=btn('equip',price?t('buy')+' ◆ '+price:t('kit'),'primary',price>state.gems||!!state.run)
+    $('#cost button').onclick=()=>{
+      if(state.run||price>state.gems)return
+      state.hero=id;state.gems-=price;if(!state.owned.includes(id))state.owned.push(id)
+      save();render()
+    }
+  }
+  function skins(){
+    const j=$('#hero').value
+    $('#skins').innerHTML=select('skin',Object.keys(Art.heroes).filter(id=>Vault.job(id)===j).map(id=>[id,t('skin')+' '+id.split('_')[1]+(state.owned.includes(id)?' ✓':'')]),job===j?state.hero:j+'_m1')
+    $('#skin').onchange=choose;choose()
+  }
+  $('#hero').onchange=skins;skins()
+  for(const key of ['pet','scene','item'])$('#'+key).onchange=e=>{state[key]=e.target.value;save();render()}
+}
+function lesson(){
+  const p=unit(arg)
+  main.innerHTML='<section><h1>'+esc(p.title)+'</h1>'+p.lessons.map((l,i)=>'<div class="tile">'+title((i+1)+' · '+l.goal)+
+    '<p>'+Formula.render(l.intuition)+'</p><div class="paper">'+Formula.render(l.principle)+'</div>'+detail(t('example'),l.example.join('\n'))+
+    detail(t('trap'),l.trap)+btn('check:'+p.id+':'+l.check,'check','primary')+'</div>').join('')+row(btn('adventure','adventure','primary'),btn('run:'+p.id,'start'),btn('library'))+'</section>'
+}
+function launch(id,kind='all',only){
+  if(state.run)return notify('busy')
+  const p=unit(id)
+  const queue=p.questions.filter(q=>kind==='check'?q.id===only:kind==='wrong'?status(p,q)?.streak===0:kind==='due'?status(p,q)?.due<=Date.now():true).map(q=>q.id)
+  if(!queue.length)return
+  state.run={...D.quest({job:Vault.job(state.hero),level:level()}),unit:id,queue,index:0,kind:['wrong','due'].includes(kind)?'review':kind}
+  begin()
+}
+function begin(){
+  const r=state.run
+  D.encounter(r,D.calc(unit(r.unit),question()))
+  save();go('battle')
+}
+function meters(){
+  const r=state.run
+  const meter=(label,h,max)=>'<div>'+esc(label)+'　'+h+'/'+max+'<meter min="0" max="'+max+'" value="'+h+'"></meter></div>'
+  $('#meters').innerHTML=meter(t(r.job),r.hp,r.max)+meter(t('enemy'),r.enemy/50,r.maxEnemy/50)
+  const stats=$('#strokeStats')
+  if(stats)stats.innerHTML=row(tag(r.strokes+' '+t('stroke')+' · −'+r.atk/50),tag(t('counter')+' '+(50-r.strokes%50)),tag(t('refund')+' '+r.debt))
+}
+function pad(){
+  const r=state.run,cv=$('.sheet')
+  if(!cv)return
+  let drawing=null,erase=false
+  const paths=[],c=cv.getContext('2d')
+  function paint(){
+    c.clearRect(0,0,cv.width,cv.height);c.lineCap=c.lineJoin='round'
+    for(const line of drawing?[...paths,drawing]:paths){
+      c.globalCompositeOperation=line.erase?'destination-out':'source-over';c.lineWidth=line.erase?36:5
+      c.strokeStyle='#30224c';c.beginPath();const [x,y]=line.pts[0]
+      c.moveTo(x,y);c.lineTo(x+.1,y)
+      for(const pair of line.pts)c.lineTo(...pair)
+      c.stroke()
+    }
+  }
+  function point(e){const b=cv.getBoundingClientRect();return [(e.clientX-b.left)*cv.width/b.width,(e.clientY-b.top)*cv.height/b.height]}
+  cv.onpointerdown=e=>{
+    if(!e.isPrimary||drawing||r.choice||!r.hp||![0,5].includes(e.button))return
+    e.preventDefault();cv.setPointerCapture(e.pointerId)
+    drawing={id:e.pointerId,erase:erase||e.button===5,pts:[point(e)]};paint()
+  }
+  cv.onpointermove=e=>{if(drawing?.id===e.pointerId){drawing.pts.push(point(e));paint()}}
+  window.onblur=()=>{if(drawing){drawing=null;paint()}}
+  cv.onpointercancel=cv.onlostpointercapture=e=>{if(drawing?.id===e.pointerId){drawing=null;paint()}}
+  cv.onpointerup=e=>{
+    if(drawing?.id!==e.pointerId)return
+    const path=drawing;drawing=null;paths.push(path);paint()
+    if(!path.erase&&D.stroke(r,r.seq+1)){
+      meters();save()
+      if(r.loss){notify(t('hurt')+' −'+r.loss);Radio.fx(false)}
+      if(!r.hp){state.records[r.unit+'/'+question().id]=D.review(state.records[r.unit+'/'+question().id],false,Date.now());finish()}
+    }
+  }
+  for(const k of ['pen','erase'])$('#'+k).onclick=()=>{erase=k==='erase';$('#pen').classList.toggle('active',!erase);$('#erase').classList.toggle('active',erase)}
+  $('#undo').onclick=()=>{paths.pop();paint()}
+  $('#clear').onclick=()=>{paths.length=0;paint()}
+}
+function battle(){
+  const r=state.run,p=unit(r.unit),q=question()
+  const result=!!r.choice
+  const good=r.choice===q.answer
+  const options=q.options.map((o,i)=>{
+    const a='ABCD'[i]
+    return '<button data-action="answer:'+a+'" '+(result?'disabled class="'+(a===q.answer?'right':a===r.choice?'wrong':'')+'"':'')+'><b>'+a+'</b>'+Formula.render(o)+'</button>'
+  }).join('')
+  const paper=r.mode&&!result?'<section id="padPanel"><div id="strokeStats"></div><canvas aria-label="'+t('pad')+'" class="sheet" width="1024" height="644"></canvas>'+row(...['pen','erase','undo','clear'].map(k=>'<button class="small '+(k==='pen'?'active':'')+'" id="'+k+'">'+t(k)+'</button>'))+'<small>'+t('padHelp')+'</small></section>':''
+  const report=result?'<section id="feedback"><h2 class="'+(good?'good':'bad')+'">'+t(good?'correct':'incorrect')+' · '+q.answer+' '+(r.refund?'+'+r.refund+' HP':'')+(r.loss?' −'+r.loss+' HP':'')+'</h2><p>'+Formula.render(q.feedback['ABCD'.indexOf(r.choice)])+'</p><ol>'+q.steps.map(s=>'<li>'+Formula.render(s)+'</li>').join('')+'</ol>'+q.options.map((o,i)=>detail('ABCD'[i]+'　'+o,q.feedback[i])).join('')+detail(t('sourceLabel'),q.ref)+btn('next',!r.hp||r.index===r.queue.length-1?'end':'next','primary')+'</section>':''
+  main.innerHTML='<div class="battle">'+art(true)+'</div><div class="grid"><section>'+row(tag(p.title),tag((r.index+1)+' / '+r.queue.length),tag(t('power')+' '+r.atk),tag(t('combo')+' '+r.combo),tag(t('floor')+' '+r.floor))+
+    '<div class="paper">'+Formula.render(q.stem)+'</div><div class="stack">'+options+'</div><p></p>'+row(!result?btn('togglePad','pad'):'',btn('ai'),btn('stop','stopRun','small'))+'</section><div>'+paper+report+'</div></div>'
+  meters();pad()
+}
+function submit(a){
+  const r=state.run,q=question(),ok=D.answer(r,q,a)
+  if(ok===null)return
+  const key=r.unit+'/'+q.id
+  state.records[key]=D.review(state.records[key],ok,Date.now())
+  if(ok){state.xp++;state.gems+=20+(r.enemy===0?10:0)}
+  Radio.fx(ok);save();render()
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    actor(state.hero,ok?2+r.hits%4:1)
+    const id=state.hero;setTimeout(()=>{if(screen==='battle'&&state.run===r)actor(id)},380)
+  }
+  $('#feedback')?.scrollIntoView({block:'nearest'})
+}
+function finish(){
+  const r=state.run;state.run=null;save();go('results',r)
+}
+function results(){
+  const r=arg
+  main.innerHTML=art()+'<section>'+title(r.hp?'outcome':'lose')+'<h1>'+r.correct+' / '+r.queue.length+'</h1>'+
+    row(btn('run:'+r.unit,'retry','primary'),btn('camp'))+'</section>'
+}
+
+
+function download(data=state){
+  const blob=new Blob([JSON.stringify(data)],{type:'application/json'})
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='study-save-'+new Date().toISOString().slice(0,10)+'.json';a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),10000)
+}
+function ingest(restore){
+  main.innerHTML='<section>'+title(restore?'restore':'import')+'<label>'+t('pick')+'<input id="file" type="file" accept=".json,.txt,application/json,text/plain"></label>'+
+    '<label>'+t('paste')+'<textarea id="raw" rows="6" spellcheck="false"></textarea></label>'+row(btn('preview','preview','primary'),btn('cancel','back'))+
+    '<div role="alert" id="error" class="bad"></div></section><div id="preview"></div>'
+  const limit=restore?Vault.limit:1048576
+  const reset=()=>{$('#preview').replaceChildren();$('#error').textContent=''}
+  const issue=e=>{$('#error').textContent=(e.at?e.at+' · ':'')+t(e.code||'invalid')}
+  const area=$('#raw')
+  area.oninput=reset
+  $('#file').onchange=async e=>{
+    const file=e.target.files[0]
+    reset();area.value=''
+    if(!file)return
+    try{
+      D.assert(file.size<=limit,'large')
+      const content=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())
+      if(area.isConnected){area.value=content;preview()}
+    }catch(error){issue(error)}
+  }
+  $('[data-action=preview]').onclick=preview
+  function preview(){
+    reset()
+    try{
+      const value=D.parse(area.value,limit)
+      const box=$('#preview')
+      let candidate
+      if(restore){
+        candidate=Vault.inspect(value)
+        box.innerHTML='<section><h2>'+candidate.units.length+' '+t('units')+' · ◆ '+candidate.gems+'</h2><p>'+t('overwrite')+'</p>'+row(btn('backup','backup','',!!Vault.rescue()),btn('commit','restore','primary'))+'</section>'
+      }else{
+        D.validate(value)
+        const collision=unit(value.id)
+        if(collision&&JSON.stringify(collision)===JSON.stringify(value))D.fail('identical')
+        const base=value.id.slice(0,42)
+        for(let i=2;unit(value.id);i++)value.id=base+'-'+i
+        candidate=Vault.inspect({...state,units:state.units.concat(value)})
+        box.innerHTML='<section><h2>'+esc(value.title)+'</h2>'+row(tag(value.id),tag(value.questions.length+' '+t('questions')),opts('subject',D.kinds,value.subject||'auto'))+
+        '<p class="muted">'+t('review')+'</p>'+(collision?'<p class="gold">'+t('collision')+'</p>':'')+
+        value.lessons.map(l=>detail(l.goal,[l.intuition,l.principle,...l.example,l.trap].join('\n'))).join('')+
+        value.questions.map(q=>detail(q.stem,[...q.options.map((o,i)=>'ABCD'[i]+'. '+o),q.answer,...q.steps,...q.feedback,q.ref].join('\n'))).join('')+btn('commit','accept','primary')+'</section>'
+      }
+      $('[data-action=commit]').onclick=async e=>{
+        try{
+          e.target.disabled=true
+          if(!restore&&$('#subject').value!==(value.subject||'auto')){
+            value.subject=$('#subject').value
+            // Per-question overrides always take precedence.
+          }
+          Vault.inspect(candidate)
+          if(restore){
+            try{
+              document.body.inert=true
+              $('#warning').textContent=t('saving')
+              await Vault.restore(candidate,warning,state)
+              Links.forgetLive();state=candidate;warning('')
+            }finally{
+              document.body.inert=false
+              if($('#warning').textContent===t('saving'))warning(Vault.rescue()?'memory':'')
+            }
+          }
+          else{state=candidate;await save()}
+          go(restore?'camp':'library')
+        }catch(error){e.target.disabled=false;issue(error)}
+      }
+      box.scrollIntoView({block:'nearest'})
+    }catch(e){issue(e)}
+  }
+}
+function prompts(){
+  main.innerHTML='<section>'+title('prompt')+'<p>'+t('promptHelp')+'</p>'+opts('mode',['lesson','bank','explain','source'],'lesson')+
+  '<textarea id="promptText" rows="13" aria-label="'+t('prompt')+'"></textarea>'+row(btn('copy','copy','primary'),btn('import'),btn('library'))+'</section>'
+  const box=$('#promptText')
+  function update(){
+    box.value=Prompts[$('#mode').value+['','-en','-ja'][lang]]
+  }
+  $('#mode').onchange=update;update()
+  $('[data-action=copy]').onclick=async()=>{try{await navigator.clipboard.writeText(box.value);notify('copied')}catch{box.select();notify('manual')}}
+}
+const tutor={url:'',model:'',key:''}
+function forget(){aiAbort?.abort();tutor.key='';tutor.url='';tutor.model='';if($('#key'))$('#key').value=''}
+function assistant(){
+  Radio.closeVideo()
+  const q=arg||question()
+  main.innerHTML='<section>'+title('ai')+'<p class="muted">'+t('aiHelp')+'</p>'+
+    ['endpoint','model','key'].map((id,i)=>'<label>'+t(id)+'<input type="'+(i===2?'password':'text')+'" id="'+id+'" spellcheck="false" autocomplete="off" maxlength="1024"></label>').join('')+
+    '<label>'+t('ask')+'<textarea id="ask" rows="3" maxlength="3000"></textarea></label>'+
+    (q?'<label><input type="checkbox" id="attach"> '+t('attach')+'</label>':'')+
+    row(btn('peek','preview','primary'),btn('forgetAI','off'),btn(state.run?'battle':'camp','back'))+
+    '<div id="body"></div><div id="reply" role="status" style="white-space:pre-wrap"></div></section>'
+  $('#endpoint').value=tutor.url;$('#model').value=tutor.model;$('#key').value=tutor.key
+  $('[data-action=forgetAI]').onclick=()=>{forget();render()}
+  $('[data-action=peek]').onclick=()=>{
+    let url
+    try{
+      url=new URL($('#endpoint').value.trim())
+      if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash)throw Error()
+    }catch{return notify('badAI')}
+    const questionText=$('#ask').value.trim(),model=$('#model').value.trim(),key=$('#key').value.trim()
+    if(!model||!key||!questionText||/[\r\n]/.test(key))return notify('badAI')
+    const data={model,messages:[{role:'user',content:questionText}]}
+    if(q&&$('#attach').checked)data.messages.push({role:'user',content:JSON.stringify({stem:q.stem,options:q.options})})
+    const body=JSON.stringify(data,null,2)
+    $('#body').innerHTML='<div class="paper"></div>'+btn('send','approve','primary')+btn('abort','cancel')
+    $('#body .paper').textContent=url.href+'\n'+body
+    $('[data-action=abort]').onclick=()=>{aiAbort?.abort();$('#body').replaceChildren();$('#reply').textContent=''}
+    $('[data-action=send]').onclick=async e=>{
+      e.target.disabled=true
+      const target=$('#reply')
+      Object.assign(tutor,{key,model,url:url.href})
+      const ctrl=new AbortController();aiAbort=ctrl
+      const timeout=setTimeout(()=>ctrl.abort(),25000)
+      target.textContent=t('wait')
+      try{
+        const res=await fetch(url,{method:'POST',body,headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},signal:ctrl.signal,referrerPolicy:'no-referrer',credentials:'omit',redirect:'error',cache:'no-store'})
+        if(!res.ok)throw Error()
+        const text=(await res.json()).choices?.[0]?.message?.content
+        if(typeof text!=='string'||!text.trim())throw Error()
+        target.textContent=text.replaceAll(key,'•••').slice(0,12000)
+      }catch{if(target.textContent===t('wait'))target.textContent=t('aiFail')}
+      finally{clearTimeout(timeout)}
+    }
+  }
+  for(const el of main.querySelectorAll('input,textarea'))el.oninput=()=>{
+    if(el.id==='endpoint'){$('#key').value='';forget()}
+    $('#body').replaceChildren();$('#reply').textContent='';aiAbort?.abort()
+  }
+}
+function render(){
+  if(!state)return
+  window.onblur=null
+  nav()
+  const pages={adventure:Adventure.renderRealm,camp,library:()=>main.innerHTML=library(),learn:lesson,battle,style:wardrobe,ai:assistant,results,import:()=>ingest(false),restore:()=>ingest(true),prompt:prompts}
+  pages[screen]()
+  if(screen!=='style')actor(state.hero)
+  const banner=document.createElement('div')
+  if(personal)banner.innerHTML=row(tag(t('demoMode')),btn('leave','leave','small'))
+  if(state.run&&screen!=='battle')banner.innerHTML+=unit(state.run.unit)?row(btn('battle','resume','primary')):row(tag(t('offlineUnit')))
+  banner.innerHTML+=Links.recovery(true)+Links.recovery(false)
+  if(banner.children.length){banner.style.marginBottom='12px';main.prepend(banner)}
+  if(document.documentElement.dataset.storage==='memory'&&!$('#warning').textContent)warning('memory')
+}
+document.addEventListener('click',e=>{
+  const hit=e.target.closest('[data-action]')
+  if(!hit||hit.disabled||!state)return
+  const [name,a,b]=hit.dataset.action.split(':')
+  if(['dir','localFile','bind','unlink','reconnect'].includes(name))return Links.command(name)
+  if(name==='adventure'&&Links.needsFile()){notify('offlineUnit');return go('library')}
+  if(name==='checkpoint'){
+    if(!personal)Vault.checkpoint().then(v=>v?download(v):notify('noCopy')).catch(()=>notify('checkpointUnavailable'))
+    return
+  }
+  if(name==='relink'){
+    go('library');const picker=$('#reconnect')||$('[data-action=reconnect]')||$('[data-action=dir]')
+    picker?.scrollIntoView({block:'center'});picker?.focus()
+    if(picker?.dataset.action==='reconnect')picker.click()
+    return
+  }
+  if(name==='discard'&&Links.missing(a==='quick').length){
+    if(!confirm(t('discardConfirm')))return
+    if(a==='quick')state.run=null
+    else delete state.realm.qg_realm_run
+    save();go('library');return
+  }
+  if(name==='music')return Radio.toggle()
+  if(name==='leave'){state=personal;personal=null;go();return}
+  if(name==='demo'){
+    if(!personal)personal=state
+    state=Vault.fresh();const practice=Adventure.random();state.units=[practice];go('learn',practice.id);return
+  }
+  if(name==='rescue')return download(Vault.rescue())
+  if(personal&&['backup','restore'].includes(name))return
+  if(name==='backup'){download();return}
+  if(name==='cancel')return go()
+  if(name==='run'||name==='check'||name==='wrong'||name==='due')return launch(a,name==='run'?'all':name,b)
+  if(name==='answer')return submit(a)
+  if(name==='stop'&&confirm(t('confirmStop')))return finish()
+  if(name==='next'){
+    const r=state.run
+    if(!r.choice)return
+    if(!r.hp||r.index+1===r.queue.length)return finish()
+    r.index++;if(!r.enemy)r.floor++;return begin()
+  }
+  if(name==='togglePad'){
+    const r=state.run
+    if(!r.mode){r.mode=true;save();render();$('#padPanel').scrollIntoView({block:'nearest'})}
+    else $('#padPanel').hidden=!$('#padPanel').hidden
+    return
+  }
+  if(['camp','adventure','library','study','learn','style','ai','battle','restore','import','prompt'].includes(name))go(name,a)
+})
+window.addEventListener('beforeunload',e=>{if(Vault.pending){e.preventDefault();e.returnValue=''}})
+window.addEventListener('pagehide',forget)
+addEventListener('DOMContentLoaded',async()=>{state=await Vault.open();await Links.init();Radio.init();render();if(location.search==='?demo=1')$('[data-action=demo]').click()})

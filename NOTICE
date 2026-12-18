@@ -1,0 +1,15 @@
+刷框架 · Study Dungeon · 2026-12-18
+
+原作擁有者於 2026-12-18 親自確認，角色、寵物、營地及裝飾圖由本人使用 AI 生成，沒有使用他人的參考圖。
+美術署名為「刷框架美術／刷題地牢原作者」。原始 PNG 未修改。各組製作線索見 docs/ART_PROVENANCE.md，檔案與雜湊見 docs/ASSETS.tsv。
+assets/heroes、assets/pets、assets/camp、assets/decor 下的 PNG 採 CC BY 4.0，限於提供者可授權的權利。
+https://creativecommons.org/licenses/by/4.0/
+
+程式、格式及原創內嵌 SVG 採 MIT，見 LICENSE。
+prompts 下自撰提示詞採 CC0 1.0，包含其打包於 web/content.js 的副本。試玩題於本機即時產生。
+KaTeX 0.19.1 採 MIT，聲明見 vendor/katex/LICENSE。
+PixelFX 程式及改作來源見 core/game/PixelFX-LICENSE 與 core/game/PixelFX-NOTICE.md。未附 Patch Pixel 字型。
+https://creativecommons.org/publicdomain/zero/1.0/
+assets/music 配樂取自 14 筆 OpenGameArt CC0 來源，經轉碼與響度處理。作者、來源、原始附件與授權見 docs/MUSIC.md。
+YouTube 播放器、影音、商標及個人匯入資料不適用上述授權。播放行為受 YouTube 條款規範。
+https://www.youtube.com/t/terms
