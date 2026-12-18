@@ -22,7 +22,7 @@ def serve(d):
 sites=[('new',serve(root))]
 if len(sys.argv)>1:
  orig=serve(Path(sys.argv[1]))
- sites.extend([('original',orig+'?sharedCore=1'),('classic',orig+'?sharedCore=0')])
+ sites.extend([('original',orig),('classic',orig+'?sharedCore=0')])
 with sync_playwright()as pl:
  b=pl.chromium.launch(channel='msedge',headless=True,args=['--mute-audio'])
  for site,url in sites:
@@ -40,7 +40,9 @@ with sync_playwright()as pl:
      p.wait_for_selector('#adventure')
      p.evaluate("u=>{state.units=[u];go('adventure')}",unit)
      f=p.locator('#adventure').element_handle().content_frame()
-    else:f=p
+    else:
+     f=p
+     assert f.evaluate('StudyCore.enabled')==(site=='original')
     f.click('.modal .gold');p.wait_for_timeout(2600)
     f.evaluate("""()=>{U.clearModals()
       const q=QB.questions[9]
@@ -50,7 +52,8 @@ with sync_playwright()as pl:
     f.wait_for_selector('#eHero canvas[data-pose]')
     if not f.evaluate('PAD.open'):f.click('#toolBtn');f.click('#padMini')
     cv=f.locator('.pad-paper canvas');cv.wait_for()
-    f.evaluate("""()=>{window.results={attacks:[],hits:[],sounds:[],poses:[],inks:0,max:0}
+    f.evaluate("""()=>{window.results={starts:[],attacks:[],hits:[],sounds:[],poses:[],inks:0,max:0}
+     document.addEventListener('inkstart',e=>results.starts.push([e.detail.cls,e.target.querySelector('canvas').dataset.pose,e.target.querySelector('.ink-weapon')?.dataset.job]))
      document.addEventListener('inkstroke',()=>{results.inks++;results.max=Math.max(results.max,document.querySelectorAll('#stage .fx').length)})
      for(const [o,k,n]of [[FX,'attack','attacks'],[FX,'impact','hits'],[SFX,'play','sounds']]){
        const fn=o[k];o[k]=function(...args){results[n].push([performance.now(),args[0]]);return fn.apply(this,args)}
@@ -60,6 +63,14 @@ with sync_playwright()as pl:
     p.wait_for_timeout(260)
     rect=cv.bounding_box()
     x,y=rect['x']+65,rect['y']+50
+    def visible():
+     p.wait_for_timeout(300)
+     assert f.evaluate('''()=>{
+      const [hero,mon,pad,paper,x]=['#eHero','#eMon','#padPanel','.pad-paper canvas','.pad .calc-x'].map(s=>document.querySelector(s).getBoundingClientRect())
+      window.boxes=[hero,mon,pad,paper,x]
+      return hero.bottom<=pad.top&&mon.bottom<=pad.top&&Math.min(hero.top,mon.top)>=0&&paper.height>=40&&[paper,x].every(b=>b.left>=0&&b.right<=innerWidth+1&&b.bottom<=innerHeight&&b.top>=0)
+     }'''), f.evaluate('boxes')
+    visible()
     def snap(s):p.screenshot(path=out/f'{site}-{w}-{s}.png')
     snap('01')
     hp=f.evaluate('CUR.s.mon.hp')
@@ -70,7 +81,7 @@ with sync_playwright()as pl:
     p.wait_for_timeout(550)
     assert f.evaluate("results.attacks.length===1 && results.attacks[0][1]==='knight' && results.hits[0][1]==='hit' && results.sounds.some(a=>a[1]==='thump') && results.poses.some(n=>+n>=2)"),f.evaluate('results')
     f.click('[data-tool=erase]');cv.click(position={'x':12,'y':16});f.click('[data-tool=pen]')
-    assert f.evaluate('results.inks===1')
+    assert f.evaluate('results.inks===1 && results.starts.length===1')
     p.mouse.click(x+16,y)
     p.wait_for_timeout(1000)
     assert f.evaluate('results.inks===2 && results.attacks.length===2 && results.hits.length===2')
@@ -78,14 +89,25 @@ with sync_playwright()as pl:
     p.wait_for_timeout(1350)
     a=f.evaluate('results')
     assert a['inks']==50 and 2<=len(a['attacks'])<10 and a['max']<45,a
+    assert len(a['starts'])==50 and all(c==job=='knight' and 2<=int(pose)<=5 for c,pose,job in a['starts']),a
+    assert f.evaluate("document.querySelectorAll('#eHero .ink-weapon').length===1 && !document.querySelector('#eHero .ink-weapon').getAnimations().length")
     assert all(y[0]-x[0]>640 for x,y in zip(a['attacks'],a['attacks'][1:]))
     assert f.evaluate('CUR.s.stats.answered===0 && !document.querySelector("#stage .fx")')
     if site!='classic':
      assert f.evaluate('CUR.s.ink.n===50 && CUR.s.ink.debt>0')
      assert abs(hp-f.evaluate('CUR.s.mon.hp')-10)<.001
     else:assert hp==f.evaluate('CUR.s.mon.hp')
+    for width,height in [(844,390),(390,844),(1280,900)]:
+     p.set_viewport_size(dict(width=width,height=height));visible()
+     n=f.evaluate('results.starts.length')
+     for j in range(12):
+      box=cv.bounding_box();xx,yy=box['x']+20+j*5,box['y']+12
+      p.mouse.move(xx,yy);p.mouse.down();p.mouse.move(xx+15,yy+18,steps=5);p.mouse.up()
+     assert f.evaluate('results.starts.length')==n+12
+     f.click('.pad .calc-x');assert not f.evaluate('PAD.open')
+     f.click('#toolBtn');f.click('#padMini');visible()
     assert not errors,errors
-    print(site,w,'strokes',a['inks'],'full attacks',len(a['attacks']),'max effects',a['max'],flush=True)
+    print(site,w,'starts',len(a['starts']),'strokes',a['inks'],'full attacks',len(a['attacks']),'max effects',a['max'],flush=True)
    except Exception:
     snap('failed');print('errors',errors,flush=True);raise
    finally:

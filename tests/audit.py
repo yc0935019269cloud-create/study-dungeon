@@ -37,7 +37,7 @@ assert 'const Demo=' not in (root/'web/content.js').read_text('utf8')
 game=game_package()
 assert set(zipfile.ZipFile(io.BytesIO(game)).namelist())=={n for n in names if n.startswith('core/game/')}|{'core/game.lock.json','LICENSE','NOTICE'}
 for lang in ('','-en','-ja'):
- for task in ['bank','source','explain','lesson']:
+ for task in ['bank','source','explain','lesson','rich']:
   template=(root/('prompts/'+task+lang+'.txt')).read_text('utf8')
   assert '^[a-z][a-z0-9-]{0,47}$' in template and '"error"' in template
   if lang=='-en':assert 'Subject' in template and 'Source' in template and not re.search('[一-鿿]',template)

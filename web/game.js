@@ -133,15 +133,22 @@ function wardrobe(){
 }
 function lesson(){
   const p=unit(arg)
+  if(p.version===3)return richPractice(p)
   main.innerHTML='<section><h1>'+esc(p.title)+'</h1>'+p.lessons.map((l,i)=>'<div class="tile">'+title((i+1)+' · '+l.goal)+
     '<p>'+Formula.render(l.intuition)+'</p><div class="paper">'+Formula.render(l.principle)+'</div>'+detail(t('example'),l.example.join('\n'))+
     detail(t('trap'),l.trap)+btn('check:'+p.id+':'+l.check,'check','primary')+'</div>').join('')+row(btn('adventure','adventure','primary'),btn('run:'+p.id,'start'),btn('library'))+'</section>'
+}
+function richPractice(p,ids){
+  go('adventure')
+  const f=$('#adventure')
+  f.addEventListener('load',()=>f.contentWindow?.startImported?.(p.id,ids),{once:true})
 }
 function launch(id,kind='all',only){
   if(state.run)return notify('busy')
   const p=unit(id)
   const queue=p.questions.filter(q=>kind==='check'?q.id===only:kind==='wrong'?status(p,q)?.streak===0:kind==='due'?status(p,q)?.due<=Date.now():true).map(q=>q.id)
   if(!queue.length)return
+  if(p.version===3)return richPractice(p,queue)
   state.run={...D.quest({job:Vault.job(state.hero),level:level()}),unit:id,queue,index:0,kind:['wrong','due'].includes(kind)?'review':kind}
   begin()
 }
@@ -238,6 +245,7 @@ function download(data=state){
 }
 function ingest(restore){
   main.innerHTML='<section>'+title(restore?'restore':'import')+'<label>'+t('pick')+'<input id="file" type="file" accept=".json,.txt,application/json,text/plain"></label>'+
+    (restore?'':'<label>'+t('addMedia')+'<input id="extras" type="file" multiple accept=".png,.jpg,.jpeg,.wav,.mp3"></label>')+
     '<label>'+t('paste')+'<textarea id="raw" rows="6" spellcheck="false"></textarea></label>'+row(btn('preview','preview','primary'),btn('cancel','back'))+
     '<div role="alert" id="error" class="bad"></div></section><div id="preview"></div>'
   const limit=restore?Vault.limit:1048576
@@ -247,6 +255,53 @@ function ingest(restore){
   area.oninput=reset
   $('#file').onchange=e=>loadFile(e.target.files[0])
   if(restore&&arg instanceof File)loadFile(arg)
+  if(!restore)$('#extras').onchange=async e=>{
+    const input=e.target,files=Array.from(input.files),source=area.value
+    reset();input.value=''
+    if(!files.length)return
+    try{
+      const value=D.parse(source,limit)
+      D.assert(value?.version===3,'v3media')
+      value.media??=[]
+      D.assert(Array.isArray(value.media)&&files.length<=16&&files.reduce((n,f)=>n+f.size,0)<=limit,'large')
+      for(const file of files){
+        const match=/^([a-z][a-z0-9-]{0,47})\.(png|jpe?g|mp3|wav)$/i.exec(file.name)
+        D.assert(match,'v3media')
+        const id=match[1].toLowerCase()
+        const mime={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',mp3:'audio/mpeg',wav:'audio/wav'}[match[2].toLowerCase()]
+        const data=new Uint8Array(await file.arrayBuffer())
+        let binary=''
+        for(let i=0;i<data.length;i+=16384)binary+=String.fromCharCode(...data.subarray(i,i+16384))
+        value.media.push({id,mime,base64:btoa(binary)})
+      }
+      if(!area.isConnected||area.value!==source)return
+      const next=JSON.stringify(value)
+      D.assert(D.size(next)<=limit,'large')
+      D.validate(value)
+      area.value=next;preview()
+    }catch(error){issue(error)}
+  }
+  async function decodeMedia(units){
+    for(const u of units)for(const m of u.media||[]){
+      const blob=new Blob([Uint8Array.from(atob(m.base64),c=>c.charCodeAt(0))],{type:m.mime})
+      try{
+        if(m.mime.startsWith('image/')){
+          const image=await createImageBitmap(blob)
+          image.close()
+        }else{
+          const url=URL.createObjectURL(blob),audio=new Audio()
+          try{
+            await new Promise((resolve,reject)=>{
+              const timer=setTimeout(reject,8000)
+              audio.onloadedmetadata=()=>{clearTimeout(timer);Number.isFinite(audio.duration)&&audio.duration>0?resolve():reject()}
+              audio.onerror=()=>{clearTimeout(timer);reject()}
+              audio.preload='metadata';audio.src=url
+            })
+          }finally{audio.removeAttribute('src');URL.revokeObjectURL(url)}
+        }
+      }catch{D.fail('badMedia',m.id)}
+    }
+  }
   async function loadFile(file){
     reset();area.value=''
     if(!file)return
@@ -276,7 +331,7 @@ function ingest(restore){
         box.innerHTML='<section><h2>'+esc(value.title)+'</h2>'+row(tag(value.id),tag(value.questions.length+' '+t('questions')),opts('subject',D.kinds,value.subject||'auto'))+
         '<p class="muted">'+t('review')+'</p>'+(collision?'<p class="gold">'+t('collision')+'</p>':'')+
         value.lessons.map(l=>detail(l.goal,[l.intuition,l.principle,...l.example,l.trap].join('\n'))).join('')+
-        value.questions.map(q=>detail(q.stem,[...q.options.map((o,i)=>'ABCD'[i]+'. '+o),q.answer,...q.steps,...q.feedback,q.ref].join('\n'))).join('')+btn('commit','accept','primary')+'</section>'
+        value.questions.map(q=>detail(q.stem,[...q.options.map((o,i)=>'ABCDEFGH'[i]+'. '+o),q.answer,...q.steps,...q.feedback,q.ref].join('\n'))).join('')+btn('commit','accept','primary')+'</section>'
       }
       $('[data-action=commit]').onclick=async e=>{
         try{
@@ -286,6 +341,10 @@ function ingest(restore){
             // Per-question overrides always take precedence.
           }
           Vault.inspect(candidate)
+          if(restore?candidate.units.some(u=>u.media?.length):value.media?.length){
+            await decodeMedia(restore?candidate.units:[value])
+            if(!e.target.isConnected)return
+          }
           if(restore){
             try{
               document.body.inert=true
@@ -306,7 +365,7 @@ function ingest(restore){
   }
 }
 function prompts(){
-  main.innerHTML='<section>'+title('prompt')+'<p>'+t('promptHelp')+'</p>'+opts('mode',['lesson','bank','explain','source'],'lesson')+
+  main.innerHTML='<section>'+title('prompt')+'<p>'+t('promptHelp')+'</p>'+opts('mode',['lesson','bank','explain','source','rich'],'lesson')+
   '<textarea id="promptText" rows="13" aria-label="'+t('prompt')+'"></textarea>'+row(btn('copy','copy','primary'),btn('import'),btn('library'))+'</section>'
   const box=$('#promptText')
   function update(){
@@ -340,7 +399,7 @@ function assistant(){
     const paint=text=>{if(!ctrl.signal.aborted)reply.textContent=text}
     try{
       paint(t('wait'))
-      paint(await LocalTutor.ask(prompt,lang,v=>paint(t('wait')+' '+v+'%'),paint,ctrl.signal))
+      paint(await LocalTutor.ask(prompt,lang,(v,n)=>paint(LocalTutor.status(lang,v,n)),paint,ctrl.signal))
     }catch{paint(t('localError'))}
     finally{e.target.disabled=false}
   }

@@ -222,7 +222,7 @@ const FX = (() => {
     const set = ATTACKS[clsId] || ATTACKS.knight;
     const names = Object.keys(set);
     const name = pickAttack(clsId);
-    const motion=window.HeroAnim ? HeroAnim.play(hero(),'attack',names.indexOf(name)) : Promise.resolve();
+    const motion=window.HeroAnim && !e?.ink ? HeroAnim.play(hero(),'attack',names.indexOf(name)) : Promise.resolve();
     await Promise.all([set[name](), motion]);
     if (e && e.crit) await critical(clsId);
     return name;

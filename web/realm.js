@@ -6,16 +6,36 @@ const Realm=(()=>{
   document.documentElement.classList.toggle('classic',classic)
   const {units,session}=host.open(window)
   window.QB={meta:{id:'realm',title:'刷題地牢'},subjects:[],exams:[],questions:[],groups:{},patterns:{}}
-  const raw=new Map()
+  const files=new Map()
+  function media(key){
+    const f=files.get(key)
+    if(!f)return null
+    if(!f.url){
+      const bytes=Uint8Array.from(atob(f.base64),c=>c.charCodeAt(0))
+      f.url=URL.createObjectURL(new Blob([bytes],{type:f.mime}))
+    }
+    return f.url
+  }
+  function page(u,s){
+    const ref=k=>u.id+'/'+k
+    if(s.type==='diagram')return {...s,img:ref(s.img),mode:s.mode||'explore'}
+    if(s.type==='termlist')for(const g of s.groups)for(const x of g.items)for(const v of x.views)v.img=ref(v.img)
+    if(s.type==='letters')for(const g of s.groups)for(const x of g.items)x.say=[{t:x.ch,label:x.name}]
+    if(s.qids)return {...s,qids:s.qids.map(ref)}
+    return s
+  }
   for(const unit of units){
     const subj='s-'+unit.id,exam='e-'+unit.id
     QB.subjects.push({id:subj,name:unit.title.replaceAll('<','＜').replaceAll('>','＞'),theme:unit.subject==='physics'?'sci':unit.subject==='math'?'math':'mix'})
     QB.exams.push({id:exam,name:unit.title.replaceAll('<','＜').replaceAll('>','＞'),subj,path:[unit.title],count:unit.questions.length})
+    for(const m of unit.media||[])files.set(unit.id+'/'+m.id,m)
     unit.questions.forEach((q,i)=>{
       const id=unit.id+'/'+q.id
-      raw.set(id,q)
-      QB.questions.push({id,exam,n:i+1,subj,stem:q.stem,imgs:[],type:'single',opts:4,key:q.answer,ans:q.answer,choices:q.options,
-        ex:[...q.steps,...q.feedback.map((x,i)=>'ABCD'[i]+' · '+x),'▸ '+q.ref].join('\n'),calc:host.calc(unit,q)})
+      const type=q.type==='tf'?'single':q.type||'single'
+      QB.questions.push({id,exam,n:i+1,subj,stem:q.stem,imgs:(q.images||[]).map(k=>unit.id+'/'+k),
+        audio:q.audio?unit.id+'/'+q.audio:null,type,tf:q.type==='tf',opts:q.options.length,
+        key:q.answer,ans:q.answer,choices:q.options,accept:q.accept,
+        ex:[...q.steps,...q.feedback.map((x,i)=>'ABCDEFGH'[i]+' · '+x),'▸ '+q.ref].join('\n'),calc:host.calc(unit,q)})
     })
   }
   let penWrite=false
@@ -118,14 +138,25 @@ const Realm=(()=>{
     lessons:u.lessons.map((l,i)=>({id:'l'+(i+1),title:l.goal,goals:[l.goal],steps:[
       {type:'intro',title:l.goal,body:l.intuition},
       {type:'card',title:l.goal,body:l.principle,tip:l.trap},
+      ...(l.pages||[]).map(s=>page(u,s)),
       {type:'example',title:'範例',problem:l.example[0],steps:l.example.slice(1)},
       {type:'practice',qids:[u.id+'/'+l.check]},
       {type:'recap',points:[l.principle,l.trap],flash:[{id:u.id+'-review-'+(i+1),front:l.goal,back:l.principle}]}
     ]}))
   }))}
-  return {classic,tile,exit,storage,review,bindPaper,releasePaper,answerPaper,refresh}
+  return {classic,media,tile,exit,storage,review,bindPaper,releasePaper,answerPaper,refresh}
 })()
 window.dungeonAudio=(kind,v)=>kind==='music'?BGM.hold(v===0):VOL.set(kind,v)
-const IMP={load:async()=>{},tileDesc:()=>'從本機匯入 v2 JSON',screen:()=>Realm.exit('import')}
+const IMP={load:async()=>{},tileDesc:()=>'從本機匯入 v2 / v3 JSON',screen:()=>Realm.exit('import')}
 const PROMPTS_UI={screen:()=>Realm.exit('prompt')}
 window.hideTutor=()=>{AI.toggle(false);const key=document.getElementById('key');if(key)key.value=''}
+
+window.startImported=(id,ids)=>{
+  const start=()=>{
+    if(!ids)return App.go('learn',{pack:id})
+    const next=()=>{if(ids.length)QV.practiceModal(Store.Q[id+'/'+ids.shift()],next)}
+    next()
+  }
+  if(Store.profile.starterPicked)start()
+  else document.querySelector('.modal .gold')?.addEventListener('click',()=>setTimeout(start,300),{once:true})
+}

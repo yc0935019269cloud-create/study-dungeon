@@ -50,7 +50,7 @@ window.LocalTutor=(()=>{
          if(db)await part(db,start,blob).catch(()=>{})
        }
        chunks[start/block]=blob
-       done+=blob.size;show(Math.floor(done*100/size))
+       done+=blob.size;show(Math.floor(done*100/size),done)
      }
    }
    try{
@@ -75,10 +75,13 @@ window.LocalTutor=(()=>{
  }
  try{if(localStorage.getItem('dng2.loadedModel')===digest)runtime()?.catch(()=>{})}catch{}
  async function init(show,signal){
-   await runtime()
+   show('engine')
+   await Promise.race([runtime(),new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(signal.reason),{once:true}))])
+   signal.throwIfAborted()
    const file=await weights(show,signal)
    try{localStorage.setItem('dng2.loadedModel',digest)}catch{}
    signal.throwIfAborted()
+   show('model')
    const wasm=URL.createObjectURL(new Blob([Uint8Array.from(atob(LocalGGUF.binary),c=>c.charCodeAt(0))],{type:'application/wasm'}))
    const model=new LocalGGUF.Wllama({'single-thread/wllama.wasm':wasm},{suppressNativeLog:true})
    try{await model.loadModel([file],{n_ctx:2048,n_threads:1,n_batch:128});return model}
@@ -92,11 +95,18 @@ window.LocalTutor=(()=>{
      ready??=init(show,signal).catch(e=>{ready=null;throw e})
      const model=await ready
      signal.throwIfAborted()
+     show('answer')
      const rule=['你是學習助教。以繁體中文簡短回答，分步解釋。資料不足請說不知道。','Explain briefly in English. State if unsure.','日本語で簡潔に説明し、不明な場合はそう伝えてください。'][locale]
      const prompt='<|im_start|>system\n'+rule+'<|im_end|>\n<|im_start|>user\n'+text.replaceAll('<|','＜|')+'<|im_end|>\n<|im_start|>assistant\n'
      if((await model.tokenize(prompt,true)).length>1690)throw Error('large')
      return await model.createCompletion(prompt,{nPredict:320,sampling:{temp:0.2,top_k:24,repeat_penalty:1.12},abortSignal:signal,onNewToken:(_i,_v,s)=>{if(!signal.aborted&&!s.endsWith('�'))reply(s)}})
    }finally{running=false}
  }
- return {ask}
+ function status(locale,phase,done=0){
+   if(phase==='engine')return ['正在準備推論引擎…','Preparing engine…','エンジンを準備中…'][locale]
+   if(phase==='model')return ['正在啟動模型…','Starting model…','モデルを起動中…'][locale]
+   if(phase==='answer')return ['正在產生回答…','Generating answer…','回答を作成中…'][locale]
+   return ['讀取模型（含快取）','Loading model (incl. cache)','モデル読込（キャッシュ含む）'][locale]+' '+(done/1e6).toFixed(1)+' / 428.7 MB · '+phase+'%'
+ }
+ return {ask,status}
 })()

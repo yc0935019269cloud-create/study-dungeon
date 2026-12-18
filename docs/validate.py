@@ -5,6 +5,51 @@ from jsonschema import Draft202012Validator
 schema=json.loads(Path(__file__).with_name('unit.schema.json').read_text('utf8'))
 Draft202012Validator.check_schema(schema)
 validator=Draft202012Validator(schema)
+rich_validator=Draft202012Validator(json.loads(Path(__file__).with_name('unit-v3.schema.json').read_bytes()))
+def rich_checks(x,errors):
+    import base64,binascii
+    files={}
+    for m in x.get('media',[]):
+        name=m['id'];mime=m['mime']
+        if name in files:errors.append('重複的媒體代碼 '+name)
+        files[name]=mime
+        try:b=base64.b64decode(m['base64'],validate=True)
+        except (ValueError,binascii.Error):errors.append('無法讀取媒體 '+name);continue
+        def dim(i):return int.from_bytes(b[i:i+2],'big')
+        ok=False
+        if mime=='image/png':
+            ok=b.startswith(b'\x89PNG\r\n\x1a\n') and b[12:16]==b'IHDR' and b[-8:-4]==b'IEND' and all(0<int.from_bytes(b[i:i+4],'big')<=4096 for i in (16,20))
+        elif mime=='image/jpeg' and b.startswith(b'\xff\xd8') and b.endswith(b'\xff\xd9'):
+            j=2
+            while j<len(b)-8 and b[j]==255:
+                n=dim(j+2)
+                if n<2 or j+n+2>len(b):break
+                if b[j+1] in (192,193,194):
+                    ok=0<dim(j+5)<=4096 and 0<dim(j+7)<=4096;break
+                j+=2+n
+        elif mime=='audio/wav':ok=len(b)>44 and b.startswith(b'RIFF') and b[8:12]==b'WAVE' and b'fmt ' in b and b'data' in b
+        elif mime=='audio/mpeg':ok=len(b)>=128 and (b.startswith(b'ID3') or b[0]==255 and b[1]&224==224)
+        if not ok:errors.append('媒體格式不符 '+name)
+    ids={q['id'] for q in x['questions']}
+    def refs(v):
+        if isinstance(v,list):
+            for i in v:refs(i)
+        if isinstance(v,dict):
+            for k,i in v.items():
+                if k=='img' and not files.get(i,'').startswith('image/'):errors.append('找不到圖片 '+i)
+                if k=='qids' and not set(i)<=ids:errors.append('無效的題號')
+                refs(i)
+    refs(x['lessons'])
+    for q in x['questions']:
+        n=len(q['options']);a=q['answer'];t=q['type']
+        ok=len(q['feedback'])==n
+        if t in ('single','tf','multi'):
+            ok=ok and 2<=n<=8 and (t!='tf' or n==2) and (len(a)>=2 if t=='multi' else len(a)==1) and set(a)<=set('ABCDEFGH'[:n]) and ''.join(sorted(set(a)))==a
+        else:ok=ok and n==0
+        if 'accept' in q:ok=ok and t=='fill' and a in q['accept']
+        if not ok:errors.append(q['id']+' 的答案、選項或回饋不符題型。')
+        if 'audio' in q and not files.get(q['audio'],'').startswith('audio/'):errors.append('找不到音訊')
+        if any(not files.get(i,'').startswith('image/') for i in q.get('images',[])):errors.append('找不到圖片')
 def unique(pairs):
     obj={}
     for k,v in pairs:
@@ -25,8 +70,10 @@ def check(data,src=None,task=None,original=None,expected=None):
     except ValueError as e:return [str(e) if str(e)[:1] in '同數' else '數值過長。']
     if isinstance(x,dict) and set(x)=={'error'}:return ['模型指出素材疑點，請核對原文，這份回覆不能匯入。']
     errors=[]
-    for e in validator.iter_errors(x):
+    rich=isinstance(x,dict) and x.get('version')==3
+    for e in (rich_validator if rich else validator).iter_errors(x):
         msg={'type':'資料類型不對，請比對範本','additionalProperties':'多了未定義的欄位，請移除','enum':'答案只能填 A、B、C 或 D','const':'只接受版本 2','minItems':f'至少需要 {e.validator_value} 筆','maxItems':f'最多容許 {e.validator_value} 筆','maxLength':f'不能超過 {e.validator_value} 字','minLength':'不可空白','pattern':'請檢查空白或代碼格式','uniqueItems':'選項不可重複'}.get(e.validator,'請檢查格式')
+        if rich and e.validator in ('enum','const','oneOf'):msg='請核對版本 3 的欄位與題型。'
         if e.validator=='required':msg='缺少 '+e.message.split("'")[1]
         errors.append(path(e.path)+'，'+msg)
         if len(errors)>=12:break
@@ -40,13 +87,14 @@ def check(data,src=None,task=None,original=None,expected=None):
         elif isinstance(v,list):
             for i,w in enumerate(v):walk(w,p+(i,))
     walk(x)
+    if rich:rich_checks(x,errors)
     qs=x['questions'];ls=x['lessons'];ids=set();stems=set()
     if expected and expected!=x['id']:errors.append('單元代碼與輸入不符。')
     for i,q in enumerate(qs,1):
         label=f'第 {i} 題'
         if q['id'] in ids:errors.append(label+'代碼重複。')
         if norm(q['stem']) in stems:errors.append(label+'與前面題目重複。')
-        if len(set(map(norm,q['options'])))!=4:errors.append(label+'有相同選項，請檢查空白與全半形。')
+        if len(set(map(norm,q['options'])))!=len(q['options']):errors.append(label+'有相同選項，請檢查空白與全半形。')
         if src is not None and q['ref'] not in src:errors.append(label+'引文不在依據中，請逐字核對。')
         ids.add(q['id']);stems.add(norm(q['stem']))
     for i,l in enumerate(ls,1):

@@ -1,6 +1,6 @@
 # 音樂來源與播放說明
 
-2026-12-18 逐頁查核 OpenGameArt 標題、上傳者、CC0 連結與直接附件。僅納入前 14 首配樂，從原頁附件重新取得，FFmpeg 移除中繼資料，響度目標 −19 LUFS，44.1 kHz MP3。使用 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)，保留來源便於核對。這是來源頁面的授權聲明，未代替權利歸屬鑑定。環境音 4 段有 CC0 標記，本版未收。沒有私人錄音。
+2026-12-18 逐頁查核 OpenGameArt 標題、上傳者、CC0 連結與直接附件。僅納入前 14 首配樂，從原頁附件重新取得，FFmpeg 移除中繼資料，響度目標 −19 LUFS，44.1 kHz MP3。使用 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)，保留來源便於核對。這是來源頁面的授權聲明，未代替權利歸屬鑑定。另收錄 4 段 CC0 環境音，採 Ogg Vorbis，見 [環境音來源](../core/game/Ambient-CREDITS)。沒有私人錄音。
 
 |本機檔案|原作與來源|上傳者|授權|原始附件 SHA-256|
 | :--- | :--- | :--- |---|---|
@@ -37,3 +37,8 @@
 ## 環境音
 
 雨、海浪、水流與柴火採原站使用的四段實錄，轉為 Ogg Vorbis。逐一核對 [Rain](https://opengameart.org/content/rain-loopable)、[Beach Ocean Waves](https://opengameart.org/content/beach-ocean-waves)、[Sea and river wave sounds](https://opengameart.org/content/sea-and-river-wave-sounds)、[Fireplace Sound loop](https://opengameart.org/content/fireplace-sound-loop) 標示 CC0。檔案及 SHA-256 在 ASSETS.tsv。原站的個人錄音與自備商業配樂不納入。
+
+- assets/ambient/rain.ogg    雨聲   Rain (loopable)                     https://opengameart.org/content/rain-loopable
+- assets/ambient/waves.ogg   海浪   Beach Ocean Waves（jasinski，取自 freesound 18363；已重新排列成 62 秒循環並加上低頻底噪） https://opengameart.org/content/beach-ocean-waves
+- assets/ambient/stream.ogg  水流   Sea and river wave sounds（Vistula 河，截取 90 秒） https://opengameart.org/content/sea-and-river-wave-sounds
+- assets/ambient/fire.ogg    柴火   Fireplace Sound loop                https://opengameart.org/content/fireplace-sound-loop

@@ -13,6 +13,9 @@ python -B -X utf8 tests/revision.py
 python -B -X utf8 tests/languages.py
 python -B -X utf8 tests/camp.py
 python -B -X utf8 tests/impact.py
+python -B -X utf8 tests/loading.py
+python -B -X utf8 tests/rich.py
+python -B -X utf8 tests/validation3.py
 python -B -X utf8 tests/pen.py
 node --test tests/xp.test.cjs
 python -B -X utf8 tests/pages.py
@@ -35,3 +38,6 @@ python -B -X utf8 tools/site.py --zip
 - pages.py 在本機讀取兩份臨時 ZIP，模擬兩個 HTTPS 子路徑，使用播放器替身。設定詳見 [Pages](PAGES.md)。
 
 camp.py 從真正的預設入口驗證 390px 與 1280px 的完整遊戲、空白題庫、原版學習通關、設定頁匯出與還原、音量和自備代理。其餘需要直接操作素材管理的測試從 #library 進入，依實際操作打開 ☰ 再選功能。助教代理測試只使用本機替身。首次測試本機模型請在空白的隔離環境從工具列開啟助教，輸入簡短算術，確認沒有任何帶題目的網路請求。下載完成後重開，再斷網提問以檢查快取。
+
+- pen.py 可帶原站根目錄，依序測刷框架新玩家、原站新玩家和原版選擇。50 筆必須有 50 次職業起手，另驗橡皮擦、首兩次完整出招、快速落筆、收招、旋轉、關閉及筆傷。impact.py 另測八職業同畫格連續起手。
+- rich.py 用自製色塊與音訊，驗兩種匯入、七類頁面、各種問答及還原。validation3.py 比對兩套驗證器。loading.py 可帶原站根目錄，在隔離瀏覽器驗模型故障與角色重試、戰鬥偏好及公告獎勵。

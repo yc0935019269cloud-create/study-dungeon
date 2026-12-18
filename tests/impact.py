@@ -56,5 +56,42 @@ with sync_playwright() as pl:
   assert 'crit' in result['sounds'] and 'crit' in result['impacts'] and result['effects'],(cls,result)
   assert result['tones']>0 and result['audio']=='running',(cls,result)
   print(cls,result['attacks'][0],result['poses'],result['tones'],flush=True)
+ for cls in classes:
+  result=f.evaluate("""async cls=>{
+    const q=QB.questions[0]
+    Store.profile.activeClass=cls
+    Store.profile.ownedHeroSkins=[cls+':'+Store.profile.heroSkin[cls]]
+    const r=Run.create({mode:'free',cls,types:['single'],subjects:[q.subj]},Array(20).fill(q.id))
+    App.go('run',r)
+    if(!PAD.open)PAD.toggle()
+    const hero=document.querySelector('#eHero')
+    const actor=hero.querySelector('[data-hero-actor]').dataset.heroActor
+    await HeroAnim.load(HeroAnim.get(actor)).ready
+    const starts=[]
+    hero.addEventListener('inkstart',e=>starts.push([+hero.querySelector('canvas').dataset.pose,hero.querySelector('.ink-weapon').dataset.job]))
+    for(let i=0;i<12;i++)document.dispatchEvent(new Event('inkstroke'))
+    return {starts,count:hero.querySelectorAll('.ink-weapon').length}
+  }""",cls)
+  assert result['count']==1 and len(result['starts'])==12 and all(2<=pose<=5 and job==cls for pose,job in result['starts']),result
+  p.wait_for_timeout(850)
+  classic=f.evaluate('''cls=>{
+    const q=QB.questions[0]
+    Store.profile.heroSkin[cls]=''
+    // Three classes only ship with an atlas. Exercise the tile fallback with the classic knight tile too.
+    const originalTile=Store.heroTile
+    Store.heroTile=()=>97
+    const r=Run.create({mode:'free',cls,types:['single'],subjects:[q.subj]},Array(20).fill(q.id))
+    App.go('run',r)
+    if(!PAD.open)PAD.toggle()
+    const hero=document.querySelector('#eHero')
+    Store.heroTile=originalTile
+    let starts=0
+    hero.addEventListener('inkstart',()=>starts++)
+    for(let i=0;i<12;i++)document.dispatchEvent(new Event('inkstroke'))
+    return [starts,hero.querySelector('.ink-weapon').dataset.job,hero.querySelector('.hero-body').getAnimations().some(a=>a.effect.getTiming().duration===185)]
+  }''',cls)
+  assert classic==[12,cls,True],classic
+  p.wait_for_timeout(850)
+ print('8 classes, atlas and classic, 12 same-frame restarts per class OK')
  assert not errors,errors
  b.close()

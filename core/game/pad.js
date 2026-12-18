@@ -194,10 +194,25 @@ const PAD = (() => {
     cv.style.cursor = tool === 'text' ? 'text' : tool === 'erase' ? 'cell' : 'crosshair';
   }
   function undo() { commitText(); D.items.pop(); save(); redraw(); }
+  let narrow=innerWidth<=640;
+  function fitPanel(){
+    if(!panel)return;
+    const cross=narrow!==(innerWidth<=640);
+    narrow=innerWidth<=640;
+    if(cross||narrow||document.querySelector('#stage,#lbStage')){
+      for(const k of ['top','bottom','left','right','width','height','--mh'])panel.style.removeProperty(k);
+    }else if(!panel.hidden){
+      const r=panel.getBoundingClientRect();
+      if(r.right>innerWidth||r.left<0){panel.style.left=Math.max(0,innerWidth-r.width-8)+'px';panel.style.right='auto';}
+      if(r.bottom>innerHeight||r.top<0)panel.style.top=Math.max(0,innerHeight-r.height-6)+'px';
+    }
+  }
+  window.addEventListener('resize',fitPanel);
   function toggle() {
     if (!panel) build();
     const show = panel.hidden;
     if (!show) commitText();
+    if(show) fitPanel();
     panel.hidden = !show;
     if (show) { Realm.refresh(); redraw(); panel.focus({ preventScroll: true }); }
     const b = document.getElementById('padMini'); if (b) b.classList.toggle('on', show);

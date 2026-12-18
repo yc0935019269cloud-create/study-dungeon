@@ -1,5 +1,7 @@
 // Traditional Chinese source -> English, Japanese. Display only.
 const GameText=Object.freeze({
+"角色載入中":["Loading hero","キャラクターを読込中"],
+"角色載入失敗，按此重試":["Hero could not load. Retry","キャラクターの読込に失敗。再試行"],
 "一位旅人在篝火旁烤著麵包，招手要你坐下":["A passenger cooking bread on the side of the fire, asking you to sit", "旅人は火のそばでパンを焼き、あなたに座らせるよう呼びかけます"],
 "一位燈守把自己的燈芯交給了下一個人，然後走進了墨裡":["A lamp guard gave his lamp core to the next person, and then went into Murray", "一人の照明警備員が自分の照明を次の人に渡し、その後メリーに入った"],
 "一位老學者攔住你：「年輕人，答對我的問題，我就把珍藏送你":["A old scholar stops you, “Young man, answer my question, I will send you the treasury.”", "ある古い学者があなたを止め、「若い人よ、私の質問に答え、私はあなたに宝物を渡します"],

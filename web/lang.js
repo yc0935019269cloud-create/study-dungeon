@@ -15,7 +15,7 @@ linkHelp|唯讀掃描 JSON，不上傳。只記住最近一個來源。備份不
 linkLimits|每檔 1 MiB，最多 2,000 檔、128 MiB 或 50,000 題。建議 Chrome／Edge。|1 MiB each, up to 2,000 files, 128 MiB or 50,000 questions. Prefer Chrome or Edge.|各 1 MiB、最大 2,000 件・128 MiB・5 万問。Chrome／Edge 推奨。
 missingFile|找不到原檔或無法讀取，請重新選擇。|File missing or unreadable. Please select it again.|ファイルが見つかりません。再選択してください。
 denied|沒有讀取權限，請允許讀取或重新選擇。|Access denied. Grant read permission or select again.|読み取り権限がありません。許可するか選び直してください。
-noValid|找不到可匯入的 v2 單元，請確認檔案位置與格式。|No valid v2 units. Check the folder and file format.|有効な v2 教材がありません。場所と形式を確認してください。
+noValid|找不到可匯入的 v2 / v3 單元，請確認檔案位置與格式。|No valid v2 / v3 units. Check the folder and file format.|有効な v2 / v3 教材がありません。場所と形式を確認してください。
 reselect|此瀏覽器需重新選擇檔案或資料夾。|Select files or folder again in this browser.|ファイルかフォルダーを再選択してください。
 skipped|略過無效或重複檔|Invalid or duplicate files skipped|無効・重複のため除外
 offlineUnit|進度還在。請先重新讀取原教材。|Your progress is safe. Reopen the original files.|進捗は残っています。元の教材を再読込してください。
@@ -96,6 +96,9 @@ assassin|影刃|Assassin|暗殺者
 monk|武僧|Monk|武闘家
 berserker|狂戰士|Berserker|狂戦士
 bard|吟遊詩人|Bard|吟遊詩人
+addMedia|v3 可加圖片與聲音，先貼 JSON，再一次選齊檔案，檔名須對應媒體代碼。|v3: paste JSON first, then select all media named after their IDs.|v3 は JSON を貼り付けてから ID と同名の画像・音声をまとめて選択。
+v3media|請先貼 v3 單元，檔名用小寫英文代碼加 png、jpg、wav 或 mp3 副檔名。|Paste v3 first. Use an ID with png, jpg, wav or mp3 extension.|v3 を貼り付け、ID と同名の png、jpg、wav、mp3 を選択してください。
+badMedia|無法讀取圖片或聲音，請確認檔案完整。|Cannot decode this media. Check the file.|画像または音声を読み込めません。
 pick|選擇 JSON 檔|Choose JSON file|JSON ファイルを選択
 paste|或貼上 AI 回傳的 JSON|Or paste JSON from your AI|または AI の JSON を貼り付け
 preview|驗證並預覽|Check & preview|検証してプレビュー
@@ -109,6 +112,7 @@ math|數學|Math|数学
 physics|物理|Physics|物理
 other|其他|Other|その他
 auto|自動判斷|Auto detect|自動判定
+rich|多題型與互動教材|Interactive unit|対話型教材
 lesson|生成教材|Teach a concept|教材を生成
 bank|自編題庫|Generate questions|問題集を生成
 explain|原題補詳解|Explain a question|解説を追加
@@ -140,11 +144,11 @@ extra|請移除範本外的欄位。|Remove unknown fields.|不要な項目を�
 missing|缺少必要欄位。|Missing field.|必須項目がありません。
 count|請檢查項目數量。|Check item count.|項目数を確認してください。
 text|請用非空白短文，移除標籤與網址。|Use short plain text without links or markup.|空白やリンク、タグを避け短文にしてください。
-ver|只接受版本 2。|Version 2 required.|バージョン 2 のみ対応。
+ver|請使用版本 2 或 3。|Use version 2 or 3.|バージョン 2 または 3 に対応。
 id|代碼限小寫英數與減號，英字開頭，最多 48 字。|ID must start with a lowercase letter. Use a-z, 0-9 and hyphens, up to 48 characters.|ID は英小文字始まりの英小文字・数字・ハイフン、48 字以内。
-answer|答案限 A 到 D。|Answer must be A–D.|答えは A～D のみ。
+answer|請核對答案與題型，多選請依序填代號。|Check the answer and type. Sort multiple letters.|正解と形式を確認してください。複数回答は記号順です。
 same|選項重複，請檢查大小寫與空白。|Duplicate options. Check case and spaces.|選択肢が重複しています。
-link|檢核題代碼不存在。|Check question ID not found.|確認問題の ID が見つかりません。
+link|找不到對應的題號或媒體，請核對代碼和格式。|Check question ID not found.|確認問題の ID が見つかりません。
 doubt|AI 指出素材有疑點，請先補充資料。|Your AI needs more information.|資料が不足しています。
 endpoint|代理完整網址|Proxy endpoint|プロキシ URL
 model|模型名稱|Model|モデル

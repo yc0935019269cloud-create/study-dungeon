@@ -133,7 +133,8 @@ const AI = (() => {
         paint(await parent.Tutor.send(msg,ctrl.signal))
       }else{
         const output=await parent.LocalTutor.ask(msg,parent.Adventure.language,
-          value=>{if(bot.progress===value)return;bot.progress=value;paint(value===100?tr('正在啟動模型…','Starting model…','起動中…'):tr('下載模型','Downloading model','モデル取得中')+' '+value+'%')},paint,ctrl.signal)
+          (value,done)=>{if(!ctrl.signal.aborted)paint(parent.LocalTutor.status(parent.Adventure.language,value,done))},paint,ctrl.signal)
+        ctrl.signal.throwIfAborted()
         if(!output?.trim())throw Error('empty')
         paint(output)
       }
@@ -146,6 +147,8 @@ const AI = (() => {
     if(m.role==='user')return `<div class="ai-msg me"><div class="ai-bub" translate="no">${U.esc(m.text)}</div></div>`
     return `<div class="ai-msg bot" data-i="${i}"><div class="ai-bub"><div translate="no" class="ai-plain">${U.esc(m.text)}</div></div>
       <div class="ai-foot">${m.refs.map((r,k)=>`<button class="px-btn small" translate="no" data-ref="${k+1}">[${k+1}] ${U.esc(r.title)}</button>`).join('')}
+      ${m.err&&!S.busy?'<button class="px-btn small" data-act="retry">'+tr('重試','Retry','再試行')+'</button>':''}
+      ${S.busy&&m===S.msgs.at(-1)?'<button class="px-btn small" data-act="cancel">'+tr('取消','Cancel','キャンセル')+'</button>':''}
       ${m.err||S.busy?'':'<button class="px-btn small" data-act="star">☆ 收藏</button><button class="px-btn small" data-act="copy">複製</button>'}</div></div>`
   }
   function draw() {
@@ -218,6 +221,8 @@ const AI = (() => {
       const mEl = a.closest('[data-i]'), m = mEl && S.msgs[+mEl.dataset.i];
       if (a.dataset.ref && m) return openRef(m, +a.dataset.ref);
       switch (a.dataset.act) {
+        case 'cancel':ctrl?.abort();return
+        case 'retry':if(m?.err&&!S.busy)return send(m.ask);return
         case 'send': return go();
         case 'flow': flowForm.hidden = !flowForm.hidden; if (!flowForm.hidden) { tableForm.hidden = true; flowForm.elements.topic.focus(); } return;
         case 'table': tableForm.hidden = !tableForm.hidden; if (!tableForm.hidden) { flowForm.hidden = true; tableItems.querySelector('input').focus(); } return;

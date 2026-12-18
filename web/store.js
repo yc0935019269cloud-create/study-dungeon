@@ -127,7 +127,7 @@ const Vault=(()=>{
       const r=s.run
       shape(r,[...Object.keys(Dungeon.encounter(Dungeon.quest(),false)),'unit','queue','index','kind'])
       const p=s.units.find(u=>u.id===r.unit)||s.linked?.find(u=>u.id===r.unit)
-      assert(p&&Array.isArray(r.queue)&&r.queue.length>0&&r.queue.length<=100&&new Set(r.queue).size===r.queue.length&&r.queue.every(id=>keys.has(r.unit+'/'+id)),'backupErr')
+      assert(p&&p.version!==3&&Array.isArray(r.queue)&&r.queue.length>0&&r.queue.length<=100&&new Set(r.queue).size===r.queue.length&&r.queue.every(id=>keys.has(r.unit+'/'+id)),'backupErr')
       assert(['all','review','check'].includes(r.kind)&&r.job===job(s.hero)&&typeof r.mode==='boolean'&&typeof r.choice==='string'&&/^[A-D]?$/.test(r.choice),'backupErr')
       for(const k of Object.keys(r))if(!['queue','unit','kind','job','mode','choice'].includes(k))numeric(r[k])
       assert(r.index<r.queue.length&&r.level>=1&&r.level<=100&&r.hp<=r.max&&r.enemy<=r.maxEnemy&&r.maxEnemy>0&&r.atk>0&&r.max>0&&r.seq>=r.strokes,'backupErr')
