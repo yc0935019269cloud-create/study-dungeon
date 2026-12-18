@@ -1,2 +1,1 @@
-// Filled only by tools/pages.py in the separate deployment archives.
-const Hosting=Object.freeze({app:'',player:''})
+const Hosting=Object.freeze({"app": "https://yc0935019269cloud-create.github.io", "player": "https://study-dungeon-player.netlify.app/youtube.html"})
