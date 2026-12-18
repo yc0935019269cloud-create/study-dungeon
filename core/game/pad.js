@@ -183,7 +183,7 @@ const PAD = (() => {
   // 只記視窗幾何，避免計算紙的位置跟著角色存檔匯出。
   const layoutKey = () => KEY + '-window-' + (innerWidth <= 640 ? 'mobile' : 'desktop');
   const layouts = new Map();
-  let gesture;
+  let gesture, lastDrag;
   function remember(box) {
     const key = layoutKey();
     layouts.set(key, box);
@@ -223,6 +223,7 @@ const PAD = (() => {
   function finishGesture(e) {
     if (!gesture || (e && e.pointerId !== gesture.id)) return;
     const {changed,key} = gesture;
+    if (changed) lastDrag = {...gesture, until:performance.now()+500};
     gesture = null;
     panel.classList.remove('win-resizing');
     if (changed && key === layoutKey()) {
@@ -248,7 +249,22 @@ const PAD = (() => {
     const dock = U.h('<button class="pad-dock" title="還原預設位置與大小">停靠</button>');
     head.insertBefore(dock,head.lastElementChild);
     dock.onclick = () => { remember(null); fitPanel(); };
+    // 觸控短拖後瀏覽器可能對原座標重新命中，將 click 送給剛露出的選項。
+    // 只攔本次手勢起點或終點附近的相容點擊。下一次實際按下立即解除。
+    window.addEventListener('pointerdown', () => { lastDrag = null; }, true);
+    window.addEventListener('click', e => {
+      const g = gesture || lastDrag;
+      if (!g || (!gesture && performance.now() > g.until) || !e.detail) return;
+      const near = (x,y) => Math.hypot(e.clientX-x,e.clientY-y) <= 24;
+      if (gesture || near(g.x,g.y) || near(g.endX,g.endY)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+    }, true);
     function attach(handle,dir) {
+      handle.addEventListener('touchstart', e => {
+        if (!e.target.closest('button')) e.preventDefault();
+      }, {passive:false});
       handle.onpointerdown = e => {
         if (gesture || drawing || e.button !== 0 || e.target.closest('button')) return;
         e.preventDefault();
@@ -284,6 +300,7 @@ const PAD = (() => {
       const {dir,r,x,y}=gesture, dx=e.clientX-x, dy=e.clientY-y;
       if (!gesture.changed && !dx && !dy) return;
       gesture.changed=true;
+      gesture.endX=e.clientX; gesture.endY=e.clientY;
       if (!dir) return place({x:r.x+dx,y:r.y+dy,width:r.width,height:r.height});
       const {w,h,minW,minH}=bounds();
       const left=dir==='w'?U.clamp(r.left+dx,0,r.right-minW):r.left;

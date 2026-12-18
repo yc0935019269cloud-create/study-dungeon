@@ -19,10 +19,11 @@ def serve(d):
  h=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=str(d)))
  threading.Thread(target=h.serve_forever,daemon=True).start()
  return 'http://127.0.0.1:%s/'%h.server_port
-window_test='--window' in sys.argv
+guard_test='--guard' in sys.argv
+window_test=guard_test or '--window' in sys.argv
 if window_test:
  from pad_window import verify
- sys.argv.remove('--window')
+ sys.argv.remove('--guard' if guard_test else '--window')
 sites=[('new',serve(root))]
 if len(sys.argv)>1:
  orig=serve(Path(sys.argv[1]))
@@ -60,7 +61,7 @@ with sync_playwright()as pl:
     if not f.evaluate('PAD.open'):f.click('#toolBtn');f.click('#padMini')
     cv=f.locator('.pad-paper canvas');cv.wait_for()
     if window_test:
-     verify(p,f,site,w)
+     verify(p,f,site,w,guard_test)
      assert not errors,errors
      continue
     f.evaluate("""()=>{window.results={starts:[],attacks:[],hits:[],sounds:[],poses:[],inks:0,max:0}

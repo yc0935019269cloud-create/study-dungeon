@@ -1,5 +1,5 @@
 """Exercise the same battle fixture as pen.py using real Chromium input."""
-def verify(p, f, site, width):
+def verify(p, f, site, width, guard=False):
     cdp = p.context.new_cdp_session(p)
     panel = f.locator('#padPanel')
     def rect():
@@ -20,7 +20,50 @@ def verify(p, f, site, width):
             for t in ('mousePressed','mouseMoved','mouseReleased'):
                 cdp.send('Input.dispatchMouseEvent',dict(type=t,x=x if t=='mousePressed' else x+dx,
                     y=y if t=='mousePressed' else y+dy,pointerType=kind,button='left',buttons=int(t!='mouseReleased')))
-        return rect()
+        return panel.bounding_box() if guard else rect()
+    if guard:
+        f.evaluate("""()=>{
+          window.outside=[]
+          document.addEventListener('click',e=>{
+            if(!e.target.closest('#padPanel')) outside.push(e.target.outerHTML.slice(0,80))
+          },true)
+        }""")
+        stats="()=>[CUR.s.stats.answered,CUR.p.hp,CUR.s.mon.hp,outside.slice()]"
+        before=f.evaluate(stats)
+        assert before[0]==0
+        for kind in ('touch','pen','mouse'):
+            for selector in ('[data-edge=w]', '.pad-head', '[data-edge=n]', '[data-edge=se]'):
+                # Align the actual input point with A. At narrow widths the far
+                # corner can instead land above another option.
+                f.evaluate("""sel=>{
+                  const pad=document.querySelector('#padPanel'), a=document.querySelector('button[data-l=A]')
+                  a.scrollIntoView({block:'nearest'})
+                  const r=a.getBoundingClientRect(), w=innerWidth>640?430:300, h=312
+                  const set=(k,v)=>pad.style.setProperty(k,v+'px','important')
+                  set('width',w);set('height',h);set('left',0);set('top',0)
+                  const b=pad.querySelector(sel).getBoundingClientRect()
+                  set('left',Math.max(0,Math.min(innerWidth-w,r.left+Math.min(50,r.width/2)-b.x-(sel==='.pad-head'?36:b.width/2))))
+                  set('top',Math.max(0,Math.min(innerHeight-h,r.top+r.height/2-b.y-b.height/2)))
+                }""",selector)
+                old=rect()
+                if selector=='[data-edge=w]':
+                    assert f.evaluate("""()=>{
+                      const pad=document.querySelector('#padPanel'), b=pad.querySelector('[data-edge=w]').getBoundingClientRect()
+                      return document.elementsFromPoint(b.x+b.width/2,b.y+b.height/2).some(e=>e.matches('button[data-l=A]'))
+                    }"""),(site,width,old)
+                dx,dy={'[data-edge=w]':(12,0),'.pad-head':(0,-12),'[data-edge=n]':(0,12),'[data-edge=se]':(-12,-12)}[selector]
+                new=drag(selector,dx,dy,kind)
+                p.wait_for_timeout(450)
+                after=f.evaluate(stats)
+                assert after==before,(site,width,selector,kind,before,after)
+                assert old!=new,(site,width,selector,kind,old,new)
+        f.locator('.pad .calc-x').tap()
+        f.locator('button[data-l=A]').tap()
+        p.wait_for_timeout(450)
+        after=f.evaluate(stats)
+        assert after[0]==1 and len(after[3])==1,after
+        print('guard',site,width,'OK',flush=True)
+        return
     start=rect()
     assert drag('.pad-head',0,-120)['y'] < start['y']-100
     f.evaluate("window.countInk=0;document.addEventListener('inkstroke',()=>countInk++)")
