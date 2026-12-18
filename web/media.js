@@ -51,7 +51,7 @@ const Radio=(()=>{
   function stop(){
     clearInterval(timer);clearTimeout(watchdog)
     if(audio){audio.onended=audio.onerror=null;audio.pause();audio=null}
-    frame?.remove();frame=null;playing=false;target=null;folded=false;box.hidden=false
+    frame?.remove();frame=null;Adventure.resume();playing=false;target=null;folded=false;box.hidden=false
     label()
   }
   function chips(){
@@ -66,11 +66,11 @@ const Radio=(()=>{
     step();timer=setInterval(step,320)
   }
   function fallback(reason){
-    stop();message=reason;source='synth';playing=true;chips();render()
+    stop();Adventure.silence();message=reason;source='synth';playing=true;chips();render()
     notify(reason)
   }
   function start(){
-    message='';wake();Adventure.silence()
+    message='';wake();Adventure.silence();document.querySelector('#adventure')?.contentWindow?.hideTutor?.()
     if(frame){post('play');return}
     if(source==='yt'){
       target=parseURL(url)
@@ -102,7 +102,7 @@ const Radio=(()=>{
   }
   function pause(){
     if(frame)post('pause')
-    clearInterval(timer);audio?.pause();playing=false;label()
+    clearInterval(timer);audio?.pause();playing=false;Adventure.resume();label()
   }
   function skip(){
     if(frame&&target?.list)return post('skip')
@@ -150,6 +150,7 @@ const Radio=(()=>{
       if(kind==='playing'&&document.hidden){pause();return}
       if(['playing','paused','gesture'].includes(kind)){
         clearTimeout(watchdog);playing=kind==='playing';message=kind==='gesture'?'gesture':''
+        if(playing)Adventure.silence();else Adventure.resume()
         if(document.hidden&&playing)pause()
         label()
       }

@@ -35,23 +35,34 @@ function go(name='camp',data){
   aiAbort?.abort();screen=name;arg=data
   render();window.scrollTo(0,0)
 }
+function setLanguage(value){
+  lang=+value;keep('lang',lang)
+  if(screen==='adventure'){
+    nav()
+    const frame=$('#adventure')
+    frame.title=t('adventure')
+    frame.contentWindow.gameLocale?.change()
+  }else render()
+  Radio.render()
+}
+async function resetProgress(){
+  const fresh=Vault.fresh()
+  fresh.units=state.units
+  if(state.linked)fresh.linked=state.linked
+  await Vault.restore(fresh,warning,state)
+  state=fresh;go('adventure')
+}
 function nav(){
   if($('#warning').dataset.key)warning($('#warning').dataset.key)
   document.documentElement.lang=['zh-Hant','en','ja'][lang];document.title=t('app')
-  $('header').innerHTML='<nav>'+btn('camp','◆ '+t('app'),'brand')+btn('adventure','adventure','primary')+btn('library','library',screen==='library'?'active':'')+
-    btn('style','style',screen==='style'?'active':'')+btn('ai')+btn('music','♫ '+t('music'))+
-    '<span class="spacer"></span>'+select('language',[[0,'繁中'],[1,'EN'],[2,'日本語']],lang)+'</nav>'
-  $('#language').onchange=e=>{lang=+e.target.value;keep('lang',lang)
-    if(screen==='adventure'){
-      nav()
-      const frame=$('#adventure')
-      frame.title=t('adventure')
-      frame.contentWindow.gameLocale?.change()
-      const banner=main.querySelector(':scope > div')
-      if(personal&&banner)banner.innerHTML=row(tag(t('demoMode')),btn('leave','leave','small'))
-      else if(banner)banner.innerHTML=(state.run&&unit(state.run.unit)?row(btn('battle','resume','primary')):'')+Links.recovery(true)
-    }else render()
-    Radio.render()}
+  const header=$('header')
+  header.hidden=screen==='adventure'
+  document.body.classList.toggle('playing',header.hidden)
+  header.replaceChildren()
+  if(header.hidden)return
+  header.innerHTML='<nav><button class="small" data-action="adventure" title="'+t('adventure')+'">⌂</button><button class="small" data-action="camp" title="'+t('storage')+'">↩</button><b>'+t('manage')+'</b><span class="spacer"></span>'+select('language',[[0,'繁中'],[1,'EN'],[2,'日本語']],lang)+
+    '<details id="tools"><summary aria-label="'+t('tools')+'">☰</summary><div>'+btn('library')+btn('style')+btn('ai')+btn('music')+btn('prompt')+btn('import')+'</div></details></nav>'
+  $('#language').onchange=e=>setLanguage(e.target.value)
 }
 const loaded=new Map()
 function actor(id,pose=0){
@@ -88,7 +99,7 @@ function library(){
     }).join(''))+(!personal?row(btn('import'),btn('prompt'))+Links.actions():'')+'</section>'
 }
 function camp(){
-  main.innerHTML=art()+'<div class="grid"><div><section><h1>'+t('new')+'</h1><p>'+t('hint')+'</p>'+
+  main.innerHTML='<div class="grid"><div><section><h1>'+t('new')+'</h1><p>'+t('hint')+'</p>'+
     row(btn('adventure','adventure','primary'),btn('demo'),btn('style'))+'</section><section>'+title('storage')+'<p class="muted">'+t('private')+'</p>'+
     row(btn('backup','backup','',!!personal||!!Vault.rescue()),btn('restore','restore','',!!personal),!personal&&Vault.rescue()?btn('rescue'):'',!personal&&!Vault.rescue()?btn('checkpoint'):'')+'</section></div>'+library()+'</div>'
 }
@@ -234,8 +245,9 @@ function ingest(restore){
   const issue=e=>{$('#error').textContent=(e.at?e.at+' · ':'')+t(e.code||'invalid')}
   const area=$('#raw')
   area.oninput=reset
-  $('#file').onchange=async e=>{
-    const file=e.target.files[0]
+  $('#file').onchange=e=>loadFile(e.target.files[0])
+  if(restore&&arg instanceof File)loadFile(arg)
+  async function loadFile(file){
     reset();area.value=''
     if(!file)return
     try{
@@ -308,12 +320,30 @@ function forget(){aiAbort?.abort();tutor.key='';tutor.url='';tutor.model='';if($
 function assistant(){
   Radio.closeVideo()
   const q=arg||question()
-  main.innerHTML='<section>'+title('ai')+'<p class="muted">'+t('aiHelp')+'</p>'+
-    ['endpoint','model','key'].map((id,i)=>'<label>'+t(id)+'<input type="'+(i===2?'password':'text')+'" id="'+id+'" spellcheck="false" autocomplete="off" maxlength="1024"></label>').join('')+
+  main.innerHTML='<section>'+title('ai')+'<p class="muted">'+t('localHelp')+'</p>'+
     '<label>'+t('ask')+'<textarea id="ask" rows="3" maxlength="3000"></textarea></label>'+
     (q?'<label><input type="checkbox" id="attach"> '+t('attach')+'</label>':'')+
-    row(btn('peek','preview','primary'),btn('forgetAI','off'),btn(state.run?'battle':'camp','back'))+
-    '<div id="body"></div><div id="reply" role="status" style="white-space:pre-wrap"></div></section>'
+    row(btn('localAsk','localAsk','primary'),btn('stopAsk','cancel'),btn(state.run?'battle':'camp','back'))+
+    '<div id="reply" role="status" style="white-space:pre-wrap"></div><hr><h3>'+t('proxySettings')+'</h3><p class="muted">'+t('aiHelp')+'</p>'+
+    ['endpoint','model','key'].map((id,i)=>'<label>'+t(id)+'<input type="'+(i===2?'password':'text')+'" id="'+id+'" spellcheck="false" autocomplete="off" maxlength="1024"></label>').join('')+
+    row(btn('peek','preview'),btn('forgetAI','off'))+'<div id="body"></div></section>'
+  const reply=$('#reply')
+  $('[data-action=stopAsk]').onclick=()=>{aiAbort?.abort();reply.textContent=''}
+  $('[data-action=localAsk]').onclick=async e=>{
+    const msg=$('#ask').value.trim()
+    if(!msg){$('#ask').focus();return}
+    const include=q&&$('#attach').checked
+    const prompt=include?[q.stem,...q.options,msg].join('\n'):msg
+    aiAbort?.abort()
+    const ctrl=aiAbort=new AbortController()
+    e.target.disabled=true
+    const paint=text=>{if(!ctrl.signal.aborted)reply.textContent=text}
+    try{
+      paint(t('wait'))
+      paint(await LocalTutor.ask(prompt,lang,v=>paint(t('wait')+' '+v+'%'),paint,ctrl.signal))
+    }catch{paint(t('localError'))}
+    finally{e.target.disabled=false}
+  }
   $('#endpoint').value=tutor.url;$('#model').value=tutor.model;$('#key').value=tutor.key
   $('[data-action=forgetAI]').onclick=()=>{forget();render()}
   $('[data-action=peek]').onclick=()=>{
@@ -358,6 +388,7 @@ function render(){
   nav()
   const pages={adventure:Adventure.renderRealm,camp,library:()=>main.innerHTML=library(),learn:lesson,battle,style:wardrobe,ai:assistant,results,import:()=>ingest(false),restore:()=>ingest(true),prompt:prompts}
   pages[screen]()
+  if(screen==='adventure')return
   if(screen!=='style')actor(state.hero)
   const banner=document.createElement('div')
   if(personal)banner.innerHTML=row(tag(t('demoMode')),btn('leave','leave','small'))
@@ -388,7 +419,7 @@ document.addEventListener('click',e=>{
     else delete state.realm.qg_realm_run
     save();go('library');return
   }
-  if(name==='music')return Radio.toggle()
+  if(name==='music'){$('#tools')?.removeAttribute('open');return Radio.toggle()}
   if(name==='leave'){state=personal;personal=null;go();return}
   if(name==='demo'){
     if(!personal)personal=state
@@ -417,4 +448,38 @@ document.addEventListener('click',e=>{
 })
 window.addEventListener('beforeunload',e=>{if(Vault.pending){e.preventDefault();e.returnValue=''}})
 window.addEventListener('pagehide',forget)
-addEventListener('DOMContentLoaded',async()=>{state=await Vault.open();await Links.init();Radio.init();render();if(location.search==='?demo=1')$('[data-action=demo]').click()})
+addEventListener('DOMContentLoaded',async()=>{state=await Vault.open();await Links.init();Radio.init()
+  if(location.search==='?demo=1'){
+    personal=state;state=Vault.fresh();state.units=[Adventure.random()]
+  }
+  screen=location.hash==='#library'||Vault.rescue()||Links.needsFile()||Links.missing(true).length?'camp':'adventure'
+  render()})
+
+// This bridge never exposes the API key to a frame. Proxy use is opt-in for this tab.
+window.Tutor=(()=>{
+  let mode='local'
+  function clear(){mode='local';forget()}
+  function set(provider,url,model,key){
+    clear()
+    if(provider!=='proxy')return
+    const u=new URL(url.trim())
+    if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash||!key.trim()||!model.trim()||/[\r\n]/.test(key))throw Error()
+    Object.assign(tutor,{url:u.href,model:model.trim(),key:key.trim()})
+    mode='proxy'
+  }
+  async function send(question,signal){
+    if(mode!=='proxy'||!tutor.key)throw Error()
+    const {url,model,key}=tutor
+    const r=await fetch(url,{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',
+      headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},
+      body:JSON.stringify({model,messages:[{role:'user',content:question}]}),signal:AbortSignal.any([signal,AbortSignal.timeout(45000)])})
+    if(!r.ok)throw Error()
+    const v=(await r.json()).choices?.[0]?.message?.content
+    if(typeof v!=='string'||!v.trim())throw Error()
+    return v.replaceAll(key,'••••').slice(0,12000)
+  }
+  const canSave=s=>!/<[/!a-z][^>]*>|javascript:|https?:\/\/|data:text|<[^>]+\son[a-z]+\s*=/i.test(s)
+  return {set,clear,send,canSave,config:()=>({url:tutor.url,model:tutor.model}),get proxy(){return mode==='proxy'&&!!tutor.key},opened:()=>Radio.closeVideo()}
+})()
+window.addEventListener('pagehide',Adventure.flushInk)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)Adventure.flushInk()})

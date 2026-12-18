@@ -1,6 +1,6 @@
 /* 合成音效與授權配樂，詳見 docs/MUSIC.md */
 const VOL = (() => {
-  const def = { master: 0.8, music: 0, sfx: 0.32, muted: false, amb: 0.7, amb_rain: 0, amb_waves: 0, amb_stream: 0, amb_fire: 0 };
+  const def = { master: 0.8, music: 0.5, sfx: 0.6, muted: false, amb: 0.7, amb_rain: 0, amb_waves: 0, amb_stream: 0, amb_fire: 0 };
   let v = def;
   try { v = Object.assign({}, def, JSON.parse(Realm.storage.getItem(SKEY('audio')) || '{}')); } catch (e) {}
   try { if (Realm.storage.getItem(SKEY('sound')) === '0') v.muted = true; } catch (e) {}
@@ -349,7 +349,7 @@ const BGM = (() => {
     c_etirwer: T('09.mp3', 'Etirwer（尼龍吉他）', 'guitar'),
     c_balance: T('10.mp3', 'Balance（木吉他）', 'guitar'),
     c_autumn: T('11.mp3', 'Aimless Autumn（古典吉他）', 'guitar'),
-    title: T('00.mp3', 'Apple Cider（木吉他）', 'guitar'),
+    title: T('00.mp3', 'Apple Cider（木吉他）— Zane Little Music · CC0', 'guitar'),
     stage2: T('03.mp3', 'Sunset Plains（吉他）', 'guitar'),
     c_snowfall: T('12.mp3', 'Snowfall（鋼琴圓舞曲）', 'piano'),
     c_jrpg1: T('13.mp3', 'JRPG Piano', 'piano'),
@@ -500,10 +500,10 @@ const BGM = (() => {
  * 桌機／本機檔案保留媒體播放器，只有下一段確實播放成功才淡出上一段。 */
 const AMB = (() => {
   const TYPES = {
-    rain: { name: '雨聲', icon: '🌧', src: Realm.ambient(0) },
-    waves: { name: '海浪', icon: '🌊', src: Realm.ambient(1) },
-    stream: { name: '水流', icon: '💧', src: Realm.ambient(2) },
-    fire: { name: '柴火', icon: '🔥', src: Realm.ambient(3) }
+    rain: { name: '雨聲', icon: '🌧', src: 'assets/ambient/rain.ogg' },
+    waves: { name: '海浪', icon: '🌊', src: 'assets/ambient/waves.ogg' },
+    stream: { name: '水流', icon: '💧', src: 'assets/ambient/stream.ogg' },
+    fire: { name: '柴火', icon: '🔥', src: 'assets/ambient/fire.ogg' }
   };
   const PRESETS = [
     { name: '全部關閉', v: {} },

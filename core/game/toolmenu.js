@@ -4,6 +4,7 @@
 (() => {
   const ITEMS = [
     ['aiMini', 'AI 助教'],
+    ['libraryMini','素材與存檔'],
 
     ['calcMini', '科學計算機'],
     ['padMini', '計算紙'],
@@ -51,6 +52,9 @@
       const g = document.createElement('button'); g.className = 'px-btn small'; g.id = 'setMini'; g.textContent = '⚙'; g.title = '設定與存檔';
       g.onclick = () => { if (window.CUR) window.CUR.save(); window.CUR = null; App.go('settings'); }; res.appendChild(g);
     }
+    const manage=U.h('<button class="px-btn small" id="libraryMini" title="素材與存檔">📚</button>')
+    manage.onclick=()=>Realm.exit('camp')
+    res.appendChild(manage)
     btn = U.h('<button class="px-btn small" id="toolBtn" aria-label="多功能">☰</button>');
     menu = U.h('<div id="toolMenu" class="panel" hidden></div>');
     ITEMS.forEach(([id, label]) => {
@@ -65,6 +69,11 @@
       });
       menu.appendChild(row);
     });
+    const locale=U.h('<label class="tm-row">🌐 <span class="tm-label">語言</span><select id="language" translate="no" aria-label="Language"><option value="0">繁中</option><option value="1">English</option><option value="2">日本語</option></select></label>')
+    const lang=locale.querySelector('select')
+    lang.value=parent.Adventure.language
+    lang.onchange=()=>{Realm.exit('language',lang.value);close()}
+    menu.appendChild(locale)
     const pomo = document.getElementById('pomoMini');
     res.insertBefore(btn, pomo ? pomo.nextSibling : res.querySelector('.res'));
     (document.getElementById('topbar') || document.body).appendChild(menu);

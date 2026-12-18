@@ -1,6 +1,6 @@
 /* 自繪像素圖和程式圖塊 */
 const SP = (() => {
-  const TILE = Realm.tile;
+  const TILE = id => DungeonTiles[id] || Realm.tile(id);
 
   function tile(id, size = 64, cls = '', style = '') {
     if (window.HeroAnim && HeroAnim.get(id)) return HeroAnim.html(id, size, cls, style);

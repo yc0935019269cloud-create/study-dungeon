@@ -2,8 +2,10 @@
 // Plain data bridge between the local library and the original battle modules.
 const Realm=(()=>{
   const host=parent.Adventure
+  const classic=host.classic
+  document.documentElement.classList.toggle('classic',classic)
   const {units,session}=host.open(window)
-  window.QB={meta:{id:'realm',title:'刷框架'},subjects:[],exams:[],questions:[],groups:{},patterns:{}}
+  window.QB={meta:{id:'realm',title:'刷題地牢'},subjects:[],exams:[],questions:[],groups:{},patterns:{}}
   const raw=new Map()
   for(const unit of units){
     const subj='s-'+unit.id,exam='e-'+unit.id
@@ -16,12 +18,13 @@ const Realm=(()=>{
         ex:[...q.steps,...q.feedback.map((x,i)=>'ABCD'[i]+' · '+x),'▸ '+q.ref].join('\n'),calc:host.calc(unit,q)})
     })
   }
+  let penWrite=false
   const storage={getItem:k=>Object.hasOwn(session,k)?session[k]:null,
-    setItem(k,v){session[k]=String(v);host.store(window,k,String(v))},
+    setItem(k,v){session[k]=String(v);host.store(window,k,String(v),penWrite)},
     removeItem(k){delete session[k];host.store(window,k,null)}}
   function exit(page,q){host.exit(page,q)}
   function review(id,ok){host.review(window,id,ok)}
-  let active
+  let active,hudFrame=0
   function releasePaper(){
     active=null
     if(typeof PAD!=='undefined'&&PAD.open)PAD.toggle()
@@ -32,14 +35,16 @@ const Realm=(()=>{
   }
   function subtract(mon,damage){mon.hp=Math.max(0,Math.round((mon.hp-damage)*5000)/5000)}
   function bindPaper(r,q,hud,end){
+    if(classic)return
     const s=r.s
     if(!s.ink||s.ink.id!==q.id)s.ink={id:q.id,n:0,debt:0}
     active={r,q,hud,end}
     if(q.calc&&!PAD.open)PAD.toggle()
     const indicator=document.createElement('button')
-    indicator.className='px-btn small';indicator.textContent='📝 計算紙'
+    indicator.className='px-btn small ink-toggle';indicator.textContent='📝 計算紙'
     indicator.onclick=()=>PAD.toggle()
-    document.querySelector('#qpanel')?.prepend(indicator)
+    const meta=document.querySelector('#qpanel .qmeta')
+    if(meta)meta.insertBefore(indicator,meta.querySelector('.fav-controls'))
     refresh()
   }
   function refresh(){
@@ -64,11 +69,16 @@ const Realm=(()=>{
         else{s.phase='dead';r.save();releasePaper();return end()}
       }
     }
-    r.save();refresh();hud()
+    penWrite=true;try{r.save()}finally{penWrite=false}
+    // 密集筆畫仍逐筆入帳，畫面只在下一個顯示畫格更新一次。
+    if(!hudFrame)hudFrame=requestAnimationFrame(()=>{
+      hudFrame=0
+      if(active?.r===r && active.q===q){refresh();hud()}
+    })
   })
   function answerPaper(r,q,res,ev){
     const {s,p}=r,i=s.ink
-    if(!res.ok||!i||i.id!==q.id||!i.n)return 0
+    if(classic||!res.ok||!i||i.id!==q.id||!i.n)return 0
     const atk=power(r)
     subtract(s.mon,atk)
     const refund=r.heal(i.debt)
@@ -103,28 +113,19 @@ const Realm=(()=>{
     }
     const url=c.toDataURL();cache.set(id,url);return url
   }
-  // Generate four loopable beds without copying any ambient recordings.
-  function ambient(k){
-    const n=16000*8,buf=new ArrayBuffer(44+2*n),d=new DataView(buf)
-    for(const [at,x] of [[0,'RIFF'],[8,'WAVEfmt '],[36,'data']])for(let i=0;i<x.length;i++)d.setUint8(at+i,x.charCodeAt(i))
-    for(const [at,v]of [[4,36+n*2],[16,16],[24,16000],[28,32000],[40,n*2]])d.setUint32(at,v,true)
-    for(const [at,v]of [[20,1],[22,1],[32,2],[34,16]])d.setUint16(at,v,true)
-    let h=0
-    for(let i=0;i<n;i++){h=h*[.5,.97,.85,.91][k]+(Math.random()-.5)*1800;d.setInt16(44+i*2,h*(k===1?.5+.45*Math.sin(i/n*4*Math.PI):1)+(k===3&&Math.random()<.001?5500:0),true)}
-    return URL.createObjectURL(new Blob([buf],{type:'audio/wav'}))
-  }
-  document.addEventListener('click',e=>{
-    const id=e.target.closest('[data-askai]')?.dataset.askai
-    if(raw.has(id))exit('ai',raw.get(id))
-  })
-  return {tile,ambient,exit,storage,review,bindPaper,releasePaper,answerPaper,refresh}
+  window.LEARN={packs:units.filter(u=>u.lessons.length).map(u=>({
+    id:u.id,subject:'s-'+u.id,title:u.title,banks:['e-'+u.id],path:[u.title],level:2,
+    lessons:u.lessons.map((l,i)=>({id:'l'+(i+1),title:l.goal,goals:[l.goal],steps:[
+      {type:'intro',title:l.goal,body:l.intuition},
+      {type:'card',title:l.goal,body:l.principle,tip:l.trap},
+      {type:'example',title:'範例',problem:l.example[0],steps:l.example.slice(1)},
+      {type:'practice',qids:[u.id+'/'+l.check]},
+      {type:'recap',points:[l.principle,l.trap],flash:[{id:u.id+'-review-'+(i+1),front:l.goal,back:l.principle}]}
+    ]}))
+  }))}
+  return {classic,tile,exit,storage,review,bindPaper,releasePaper,answerPaper,refresh}
 })()
-window.dungeonAudio=(kind,v)=>VOL.set(kind,v)
+window.dungeonAudio=(kind,v)=>kind==='music'?BGM.hold(v===0):VOL.set(kind,v)
 const IMP={load:async()=>{},tileDesc:()=>'從本機匯入 v2 JSON',screen:()=>Realm.exit('import')}
 const PROMPTS_UI={screen:()=>Realm.exit('prompt')}
-const LEARN_UI={leave(){},tileDesc:()=>QB.exams.length+' 個單元',screen:()=>Realm.exit('library'),exportData:()=>null,
- starredTermCount:()=>Object.keys(Store.favorites.items).length,starredQids(mode){
-  const keys=Object.keys(Store.favorites.items),ex=new Set(keys.map(id=>Store.Q[id]?.exam))
-  return new Set(mode==='related'?QB.questions.filter(q=>ex.has(q.exam)).map(q=>q.id):keys)
- }}
-const AI={open:()=>Realm.exit('ai')}
+window.hideTutor=()=>{AI.toggle(false);const key=document.getElementById('key');if(key)key.value=''}
