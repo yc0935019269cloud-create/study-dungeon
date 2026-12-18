@@ -243,15 +243,138 @@ function download(data=state){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='study-save-'+new Date().toISOString().slice(0,10)+'.json';a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),10000)
 }
+// Paste only. Backups and linked files always use the strict parser.
+function readUnits(raw,limit,notes){
+  D.assert(D.size(raw)<=limit,'large')
+  const parts=[]
+  let depth=0,start=0,quote='',out='',fence=false
+  function at(i){
+    const prefix=raw.slice(0,i)
+    return 'L'+prefix.split('\n').length+' · C'+(i-prefix.lastIndexOf('\n'))
+  }
+  function fix(key,i){if(!notes.has(key))notes.set(key,at(i))}
+  for(let i=0;i<raw.length;i++){
+    let c=raw[i]
+    if(quote){
+      if(c==='\\'){out+=c+(raw[++i]||'');continue}
+      if(c===quote){quote='';c='"'}
+      else if(c==='"'||c==='\n')D.fail('json',at(i))
+      out+=c
+      continue
+    }
+    if(!depth){
+      if(/\s/.test(c))continue
+      if(raw.startsWith('\x60\x60\x60',i)){
+        fix('fixFence',i)
+        i+=2
+        if(!fence&&raw.slice(i+1,i+5).toLowerCase()==='json')i+=4
+        fence=!fence
+        continue
+      }
+      if(c!=='{')D.fail('json',at(i))
+      start=i
+    }
+    if(c==='"'||c==='＂'||c==='“'){
+      if(c!=='"')fix('fixQuote',i)
+      quote=c==='“'?'”':c
+      c='"'
+    }else if(c==='{'||c==='[')depth++
+    else if(c==='}'||c===']')depth--
+    else if(c===','){
+      let j=i+1
+      while(j<raw.length&&/\s/.test(raw[j]))j++
+      let k=i-1
+      while(k>=0&&/\s/.test(raw[k]))k--
+      if((raw[j]===']'||raw[j]==='}')&&!',[{'.includes(raw[k])){
+        fix('fixComma',i);out+=' ';continue
+      }
+    }
+    out+=c
+    if(!depth){
+      try{parts.push(D.parse(out,limit))}
+      catch(e){
+        let pos=0
+        try{JSON.parse(out)}catch(err){pos=Number(err.message.match(/position (\d+)/)?.[1]||0)}
+        D.fail(e.code,at(start+pos))
+      }
+      D.assert(parts.length<=100,'count','1–100')
+      out=''
+    }
+  }
+  if(depth||quote||fence||!parts.length)D.fail('json',at(raw.length))
+  const first=parts[0]
+  if(first.error)D.fail('doubt',typeof first.error==='string'?first.error.slice(0,240):'')
+  // Only whitespace may be discarded automatically. Never truncate a title.
+  for(const p of parts){
+    if(typeof p.title==='string'&&[...p.title].length>40&&p.title.trim()&&[...p.title.trim()].length<=40&&!/[\x00-\x08\x0b-\x1f]/.test(p.title)){
+      p.title=p.title.trim()
+      notes.set('trimTitle','')
+    }
+  }
+  if(parts.length===1)return first
+  notes.set('merged',parts.length)
+  const result={...first,questions:[],lessons:[]}
+  for(const [i,p] of parts.entries()){
+    const label='#'+(i+1)
+    if(p.error)D.fail('doubt',label)
+    D.assert(p.id===first.id&&p.version===first.version&&p.subject===first.subject&&p.title===first.title,'batchMismatch',label)
+    D.assert([2,3].includes(p.version)&&Array.isArray(p.questions)&&p.questions.length&&Array.isArray(p.lessons),'invalid',label)
+    D.assert(Object.keys(p).every(k=>['id','version','title','subject','lessons','questions'].includes(k)),'batchMedia',label)
+    const ids=new Map()
+    for(const q of p.questions){
+      D.assert(typeof q?.id==='string'&&/^[a-z][a-z0-9-]{0,47}$/.test(q.id),'id',label)
+      D.assert(!ids.has(q.id),'duplicate',label)
+      ids.set(q.id,'q'+(result.questions.length+1))
+      result.questions.push({...q,id:ids.get(q.id)})
+    }
+    function link(k){D.assert(ids.has(k),'link',label);return ids.get(k)}
+    for(const l of p.lessons){
+      D.assert(l&&typeof l==='object','invalid',label)
+      l.check=link(l.check)
+      if(Array.isArray(l.pages))for(const s of l.pages)if(Array.isArray(s?.qids))s.qids=s.qids.map(link)
+      result.lessons.push(l)
+    }
+  }
+  return result
+}
+
+
 function ingest(restore){
+  const notes=new Map()
+  const changes=()=>Array.from(notes,([k,v])=>t(k)+' '+v).join(' · ')
+
   main.innerHTML='<section>'+title(restore?'restore':'import')+'<label>'+t('pick')+'<input id="file" type="file" accept=".json,.txt,application/json,text/plain"></label>'+
     (restore?'':'<label>'+t('addMedia')+'<input id="extras" type="file" multiple accept=".png,.jpg,.jpeg,.wav,.mp3"></label>')+
     '<label>'+t('paste')+'<textarea id="raw" rows="6" spellcheck="false"></textarea></label>'+row(btn('preview','preview','primary'),btn('cancel','back'))+
     '<div role="alert" id="error" class="bad"></div></section><div id="preview"></div>'
   const limit=restore?Vault.limit:1048576
-  const reset=()=>{$('#preview').replaceChildren();$('#error').textContent=''}
-  const issue=e=>{$('#error').textContent=(e.at?e.at+' · ':'')+t(e.code||'invalid')}
+  const reset=()=>{notes.clear();$('#preview').replaceChildren();$('#error').textContent=''}
+  const issue=e=>{$('#error').textContent=(changes()?changes()+' · ':'')+(e.at?e.at+' · ':'')+t(e.code||'invalid')}
   const area=$('#raw')
+  function checkUnit(value){
+    try{D.validate(value)}
+    catch(e){
+      if(e.code!=='text'||e.at!=='title'||typeof value.title!=='string'||[...value.title].length<=40)throw e
+      const label=document.createElement('label'),input=document.createElement('input'),apply=document.createElement('button')
+      label.textContent=t('shortTitle')+' '+[...value.title].length
+      input.value=value.title
+      input.id='shortTitle'
+      apply.textContent=t('useTitle')
+      apply.onclick=()=>{
+        const edited=JSON.stringify({...value,title:input.value})
+        if(D.size(edited)>limit){issue({code:'large'});return}
+        area.value=edited
+        $('#preview').replaceChildren()
+        $('#error').textContent=''
+        preview(true)
+      }
+      label.append(input)
+      $('#preview').replaceChildren(label,apply)
+      input.focus()
+      return false
+    }
+    return true
+  }
   area.oninput=reset
   $('#file').onchange=e=>loadFile(e.target.files[0])
   if(restore&&arg instanceof File)loadFile(arg)
@@ -260,7 +383,7 @@ function ingest(restore){
     reset();input.value=''
     if(!files.length)return
     try{
-      const value=D.parse(source,limit)
+      const value=readUnits(source,limit,notes)
       D.assert(value?.version===3,'v3media')
       value.media??=[]
       D.assert(Array.isArray(value.media)&&files.length<=16&&files.reduce((n,f)=>n+f.size,0)<=limit,'large')
@@ -277,8 +400,8 @@ function ingest(restore){
       if(!area.isConnected||area.value!==source)return
       const next=JSON.stringify(value)
       D.assert(D.size(next)<=limit,'large')
-      D.validate(value)
-      area.value=next;preview()
+      if(!checkUnit(value))return
+      area.value=next;preview(true)
     }catch(error){issue(error)}
   }
   async function decodeMedia(units){
@@ -312,23 +435,24 @@ function ingest(restore){
     }catch(error){issue(error)}
   }
   $('[data-action=preview]').onclick=preview
-  function preview(){
-    reset()
+  function preview(keepNotes){
+    if(keepNotes!==true)reset()
     try{
-      const value=D.parse(area.value,limit)
+      const value=restore?D.parse(area.value,limit):readUnits(area.value,limit,notes)
       const box=$('#preview')
       let candidate
       if(restore){
         candidate=Vault.inspect(value)
         box.innerHTML='<section><h2>'+candidate.units.length+' '+t('units')+' · ◆ '+candidate.gems+'</h2><p>'+t('overwrite')+'</p>'+row(btn('backup','backup','',!!Vault.rescue()),btn('commit','restore','primary'))+'</section>'
       }else{
-        D.validate(value)
+        if(!checkUnit(value))return
+        D.assert(D.size(JSON.stringify(value))<=limit,'large')
         const collision=unit(value.id)
         if(collision&&JSON.stringify(collision)===JSON.stringify(value))D.fail('identical')
         const base=value.id.slice(0,42)
         for(let i=2;unit(value.id);i++)value.id=base+'-'+i
         candidate=Vault.inspect({...state,units:state.units.concat(value)})
-        box.innerHTML='<section><h2>'+esc(value.title)+'</h2>'+row(tag(value.id),tag(value.questions.length+' '+t('questions')),opts('subject',D.kinds,value.subject||'auto'))+
+        box.innerHTML='<section>'+(notes.size?'<p class="gold">'+esc(changes())+'</p>':'')+'<h2>'+esc(value.title)+'</h2>'+row(tag(value.id),tag(value.questions.length+' '+t('questions')),opts('subject',D.kinds,value.subject||'auto'))+
         '<p class="muted">'+t('review')+'</p>'+(collision?'<p class="gold">'+t('collision')+'</p>':'')+
         value.lessons.map(l=>detail(l.goal,[l.intuition,l.principle,...l.example,l.trap].join('\n'))).join('')+
         value.questions.map(q=>detail(q.stem,[...q.options.map((o,i)=>'ABCDEFGH'[i]+'. '+o),q.answer,...q.steps,...q.feedback,q.ref].join('\n'))).join('')+btn('commit','accept','primary')+'</section>'

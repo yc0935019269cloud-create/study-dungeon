@@ -100,7 +100,7 @@ addMedia|v3 可加圖片與聲音，先貼 JSON，再一次選齊檔案，檔名
 v3media|請先貼 v3 單元，檔名用小寫英文代碼加 png、jpg、wav 或 mp3 副檔名。|Paste v3 first. Use an ID with png, jpg, wav or mp3 extension.|v3 を貼り付け、ID と同名の png、jpg、wav、mp3 を選択してください。
 badMedia|無法讀取圖片或聲音，請確認檔案完整。|Cannot decode this media. Check the file.|画像または音声を読み込めません。
 pick|選擇 JSON 檔|Choose JSON file|JSON ファイルを選択
-paste|或貼上 AI 回傳的 JSON|Or paste JSON from your AI|または AI の JSON を貼り付け
+paste|貼上 JSON。同單元可逐批接著貼，再一起預覽。|Paste successive JSON batches for one unit, then preview together.|同じ単元の JSON を順に貼り、まとめて確認。
 preview|驗證並預覽|Check & preview|検証してプレビュー
 accept|確認匯入|Import unit|追加する
 overwrite|這將取代目前的單元與進度。請先下載備份。|This replaces your library and progress. Back up first.|教材と進捗が置き換わります。先にバックアップしてください。
@@ -120,7 +120,7 @@ source|依內容出題|From source text|資料から出題
 copy|複製提示詞|Copy prompt|指示文をコピー
 copied|已複製|Copied|コピーしました
 manual|已選取，請手動複製|Text selected. Copy manually.|選択済みです。手動でコピーしてください。
-promptHelp|貼給自己慣用的 AI，填上依據和目標。送出前先移除個資，取得回覆後回來匯入。|Paste into your AI and fill in the source and goal. Remove private data before sending. Import the result here.|お使いの AI に貼り付け、資料と目標を入力します。個人情報を削除してから送信し、結果を取り込みます。
+promptHelp|填入去識別資料，可指定程度和語言。長文分段送出，沿用同一 id、標題與科目。|Add anonymous material and optional level or language. Keep the same id, title and subject across batches.|個人情報を除き、必要なら難易度と言語を指定。分割時は id・題名・科目を統一。
 pad|計算紙|Scratchpad|計算用紙
 pen|筆|Pen|ペン
 erase|橡皮擦|Eraser|消しゴム
@@ -137,13 +137,22 @@ stale|另一分頁已存檔。請備份目前變更再重開。|Another tab save
 backupErr|備份不相容或已損壞。|Invalid or incompatible backup.|バックアップが無効です。
 large|檔案太大。單元上限 1 MiB，教材合計 16 MiB，含進度 24 MiB。|File too large. Unit limit 1 MiB, units total 16 MiB, backup 24 MiB.|容量超過。教材 1 MiB、教材合計 16 MiB、保存 24 MiB まで。
 depth|資料層數過多。|Too deeply nested.|階層が深すぎます。
-json|請只貼一個完整 JSON，移除前言、圍欄和多餘逗號。|Use one JSON object without comments, fences or trailing commas.|説明文、コード枠、余計なカンマを除き、JSON のみにしてください。
+fixFence|已移除程式碼框|Removed code fence|コード枠を削除
+fixComma|已移除尾逗號|Removed trailing comma|末尾カンマを削除
+shortTitle|標題超過 40 字，請縮短後重新預覽。原字數|Shorten the title to 40 characters and preview again. Current length|題名を40字以内に短縮し再確認してください。現在の文字数
+useTitle|套用標題並預覽|Apply title and preview|題名を適用して確認
+trimTitle|已移除標題首尾空白|Trimmed title whitespace|題名の前後の空白を削除
+fixQuote|已修正引號|Normalized quotes|引用符を修正
+merged|已合併並重編題號，批數|Merged and renumbered batches|統合・再採番した件数
+batchMismatch|請統一各批版本、id、標題和科目。|Match version, id, title and subject across batches.|各回の版・id・題名・科目を統一。
+batchMedia|分批只留標準欄位，媒體請最後一起選。|Use standard fields only. Attach media after pasting all batches.|分割時は標準項目のみ。添付は最後にまとめて選択。
+json|檢查行列、引號、逗號及結尾是否完整。|Check line and column, quotes, commas and closing brackets.|行・列、引用符、カンマ、末尾の括弧を確認。
 invalid|格式不符，請比對範本。|Check the template and field types.|形式と項目を確認してください。
 duplicate|欄位、代碼或題幹重複。|Duplicate key, ID or question.|キー、ID、設問が重複しています。
 extra|請移除範本外的欄位。|Remove unknown fields.|不要な項目を削除してください。
 missing|缺少必要欄位。|Missing field.|必須項目がありません。
 count|請檢查項目數量。|Check item count.|項目数を確認してください。
-text|請用非空白短文，移除標籤與網址。|Use short plain text without links or markup.|空白やリンク、タグを避け短文にしてください。
+text|文字不可空白、含標籤或網址。單元標題限 40 字，其餘限 360 字。|Plain nonblank text only, no links. Unit title ≤40, other text ≤360.|空白・タグ・URL 不可。単元名40字、他360字以内。
 ver|請使用版本 2 或 3。|Use version 2 or 3.|バージョン 2 または 3 に対応。
 id|代碼限小寫英數與減號，英字開頭，最多 48 字。|ID must start with a lowercase letter. Use a-z, 0-9 and hyphens, up to 48 characters.|ID は英小文字始まりの英小文字・数字・ハイフン、48 字以内。
 answer|請核對答案與題型，多選請依序填代號。|Check the answer and type. Sort multiple letters.|正解と形式を確認してください。複数回答は記号順です。
