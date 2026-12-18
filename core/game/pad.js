@@ -9,15 +9,16 @@ const PAD = (() => {
   const SIZES = [2, 4, 8];
   let D = load();
   let panel, cv, ctx, txtIn, tool = 'pen', color = COLORS[0], size = 1, drawing = null, penSeen = false, saveT = 0, drawnTo = 0, raf = 0;
+  function paperStorage() { return typeof Realm === 'undefined' ? localStorage : Realm.storage; }
   function load() {
-    try { const d = JSON.parse(Realm.storage.getItem(KEY) || 'null'); if (d && Array.isArray(d.items)) return d; } catch (e) {}
+    try { const d = JSON.parse(paperStorage().getItem(KEY) || 'null'); if (d && Array.isArray(d.items)) return d; } catch (e) {}
     return { items: [], palm: true };
   }
   function save() {
     clearTimeout(saveT);
     saveT = setTimeout(() => {
-      try { Realm.storage.setItem(KEY, JSON.stringify(D)); }
-      catch (e) { D.items = D.items.slice(-200); try { Realm.storage.setItem(KEY, JSON.stringify(D)); } catch (e2) {} }
+      try { paperStorage().setItem(KEY, JSON.stringify(D)); }
+      catch (e) { D.items = D.items.slice(-200); try { paperStorage().setItem(KEY, JSON.stringify(D)); } catch (e2) {} }
     }, 300);
   }
 
@@ -72,6 +73,7 @@ const PAD = (() => {
   /* ---------- 輸入 ---------- */
   function pos(e) { const r = cv.getBoundingClientRect(); return [Math.round((e.clientX - r.left) * 10) / 10, Math.round((e.clientY - r.top) * 10) / 10, e.pointerType === 'pen' ? Math.round((e.pressure || 0.5) * 100) / 100 : 0.5]; }
   function onDown(e) {
+    if (gesture) return;
     if (e.pointerType === 'pen') penSeen = true;
     if (e.pointerType === 'touch' && penSeen && D.palm) return;     // 防手掌：用過觸控筆後，手指不畫
     e.preventDefault();                                             // 先擋掉預設動作（選取文字、拖曳）再判斷
@@ -167,24 +169,8 @@ const PAD = (() => {
       if (e.key === 'Escape') { if (!txtIn.hidden) { txtIn.value = ''; txtIn.hidden = true; } else toggle(); }
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && e.target !== txtIn) { e.preventDefault(); undo(); }
     });
-    // 拖曳標題列移動；右下角把手調整大小（U.grip）
-    drag(U.$('.pad-head', panel), (r, dx, dy, ev) => { panel.style.left = U.clamp(ev.clientX - dx, 0, innerWidth - r.width) + 'px'; panel.style.top = U.clamp(ev.clientY - dy, 0, innerHeight - 40) + 'px'; panel.style.right = 'auto'; });
-    U.grip(panel, { key: 'pad', minW: 260, minH: 240, mobileH: true, apply: (w, h) => { panel.style.width = w + 'px'; panel.style.height = h + 'px'; }, reset: () => { panel.style.width = panel.style.height = ''; } });
-    // 調整大小時不要每一格都重配畫布、重畫全部筆跡（很耗時）：先固定畫布原尺寸，放開後再重畫一次
-    panel.addEventListener('winresizestart', () => { const r = cv.getBoundingClientRect(); cv.style.setProperty('--cvw', r.width + 'px'); cv.style.setProperty('--cvh', r.height + 'px'); });
-    panel.addEventListener('winresizeend', () => redraw());
-    new ResizeObserver(() => { if (!panel.classList.contains('win-resizing')) redraw(); }).observe(U.$('.pad-paper', panel));
+    installWindow();
     sync();
-  }
-  function drag(handle, fn) {
-    handle.onpointerdown = e => {
-      if (e.target.closest('button')) return;
-      e.preventDefault();
-      const r = panel.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
-      handle.setPointerCapture(e.pointerId);
-      handle.onpointermove = ev => fn(r, dx, dy, ev);
-      handle.onpointerup = () => { handle.onpointermove = handle.onpointerup = null; };
-    };
   }
   function sync() {
     U.$$('[data-tool]', panel).forEach(b => b.classList.toggle('on', b.dataset.tool === tool));
@@ -194,27 +180,130 @@ const PAD = (() => {
     cv.style.cursor = tool === 'text' ? 'text' : tool === 'erase' ? 'cell' : 'crosshair';
   }
   function undo() { commitText(); D.items.pop(); save(); redraw(); }
-  let narrow=innerWidth<=640;
-  function fitPanel(){
-    if(!panel)return;
-    const cross=narrow!==(innerWidth<=640);
-    narrow=innerWidth<=640;
-    if(cross||narrow||document.querySelector('#stage,#lbStage')){
-      for(const k of ['top','bottom','left','right','width','height','--mh'])panel.style.removeProperty(k);
-    }else if(!panel.hidden){
-      const r=panel.getBoundingClientRect();
-      if(r.right>innerWidth||r.left<0){panel.style.left=Math.max(0,innerWidth-r.width-8)+'px';panel.style.right='auto';}
-      if(r.bottom>innerHeight||r.top<0)panel.style.top=Math.max(0,innerHeight-r.height-6)+'px';
+  // 只記視窗幾何，避免計算紙的位置跟著角色存檔匯出。
+  const layoutKey = () => KEY + '-window-' + (innerWidth <= 640 ? 'mobile' : 'desktop');
+  const layouts = new Map();
+  let gesture;
+  function remember(box) {
+    const key = layoutKey();
+    layouts.set(key, box);
+    try {
+      if (box) localStorage.setItem(key, JSON.stringify(box));
+      else localStorage.removeItem(key);
+    } catch {}
+  }
+  function bounds() {
+    const w = document.documentElement.clientWidth, h = innerHeight;
+    return { w, h, minW: Math.min(260, w), minH: Math.min(180, h) };
+  }
+  function place({x,y,width,height}) {
+    const {w,h,minW,minH} = bounds();
+    width = U.clamp(width,minW,w);
+    height = U.clamp(height,minH,h);
+    // 停靠模式由兩站既有的戰鬥樣式控制，只有浮動時覆蓋。
+    for (const [k,v] of Object.entries({left:U.clamp(x,0,w-width),top:U.clamp(y,0,h-height),
+      width,height,right:'auto',bottom:'auto','max-height':'none'})) {
+      panel.style.setProperty(k, typeof v === 'number' ? v+'px' : v, 'important');
     }
   }
-  window.addEventListener('resize',fitPanel);
+  function fitPanel() {
+    if (!panel || panel.hidden) return;
+    finishGesture();
+    const key = layoutKey();
+    if (!layouts.has(key)) {
+      let box;
+      try { box = JSON.parse(localStorage.getItem(key)); } catch {}
+      layouts.set(key, ['x','y','width','height'].every(k=>Number.isFinite(box?.[k])) ? box : null);
+    }
+    const box = layouts.get(key);
+    if (box) place(box);
+    else for (const k of ['left','top','width','height','right','bottom','max-height']) panel.style.removeProperty(k);
+    redraw();
+  }
+  function finishGesture(e) {
+    if (!gesture || (e && e.pointerId !== gesture.id)) return;
+    const {changed,key} = gesture;
+    gesture = null;
+    panel.classList.remove('win-resizing');
+    if (changed && key === layoutKey()) {
+      const {x,y,width,height} = panel.getBoundingClientRect();
+      remember({x,y,width,height});
+    }
+    redraw();
+  }
+  function installWindow() {
+    const style = document.createElement('style');
+    style.textContent = `
+      #padPanel .pad-head {cursor:move!important;gap:6px}
+      #padPanel .pad-dock {margin-left:auto;font-size:13px;cursor:pointer;color:inherit;background:var(--panel2);border:1px solid var(--hi)}
+      #padPanel .pad-paper {min-height:0}
+      #padPanel .pad-tools {flex-wrap:nowrap;overflow-x:auto;flex-shrink:0}
+      #padPanel .pad-tools button {flex-shrink:0}
+      #padPanel .pad-foot {white-space:nowrap;overflow:hidden;padding-right:14px}
+      #padPanel .pad-edge {position:absolute;touch-action:none;z-index:2}
+      #padPanel .pad-corner::after {content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,transparent 0 3px,var(--gold) 3px 5px);clip-path:polygon(100% 15%,100% 100%,15% 100%)}
+    `;
+    document.head.append(style);
+    const head = U.$('.pad-head', panel);
+    const dock = U.h('<button class="pad-dock" title="還原預設位置與大小">停靠</button>');
+    head.insertBefore(dock,head.lastElementChild);
+    dock.onclick = () => { remember(null); fitPanel(); };
+    function attach(handle,dir) {
+      handle.onpointerdown = e => {
+        if (gesture || drawing || e.button !== 0 || e.target.closest('button')) return;
+        e.preventDefault();
+        handle.setPointerCapture(e.pointerId);
+        gesture = {id:e.pointerId, dir, key:layoutKey(), x:e.clientX, y:e.clientY, r:panel.getBoundingClientRect()};
+        if (dir) {
+          const r = cv.getBoundingClientRect();
+          cv.style.setProperty('--cvw',r.width+'px');
+          cv.style.setProperty('--cvh',r.height+'px');
+          panel.classList.add('win-resizing');
+        }
+      };
+    }
+    attach(head,'');
+    for (const dir of ['n','s','w','e','se']) {
+      const edge = U.h('<div class="pad-edge"></div>');
+      const horizontal = dir==='n'||dir==='s';
+      const size = dir==='se'?26:12;
+      Object.assign(edge.style,{
+        cursor:dir+'-resize',width:horizontal?'auto':size+'px',height:horizontal||dir==='se'?size+'px':'auto',
+        top:dir.includes('s')?'auto':horizontal?'-4px':'8px',
+        bottom:dir==='n'?'auto':dir.includes('s')?'-4px':'8px',
+        left:dir.includes('e')?'auto':horizontal?'8px':'-4px',
+        right:dir==='w'?'auto':horizontal?'8px':'-4px'
+      });
+      edge.dataset.edge=dir;
+      if (dir==='se') edge.classList.add('pad-corner');
+      panel.append(edge);
+      attach(edge,dir);
+    }
+    panel.addEventListener('pointermove',e=>{
+      if (!gesture || gesture.id!==e.pointerId) return;
+      const {dir,r,x,y}=gesture, dx=e.clientX-x, dy=e.clientY-y;
+      if (!gesture.changed && !dx && !dy) return;
+      gesture.changed=true;
+      if (!dir) return place({x:r.x+dx,y:r.y+dy,width:r.width,height:r.height});
+      const {w,h,minW,minH}=bounds();
+      const left=dir==='w'?U.clamp(r.left+dx,0,r.right-minW):r.left;
+      const top=dir==='n'?U.clamp(r.top+dy,0,r.bottom-minH):r.top;
+      const right=dir.includes('e')?U.clamp(r.right+dx,left+minW,w):r.right;
+      const bottom=dir.includes('s')?U.clamp(r.bottom+dy,top+minH,h):r.bottom;
+      place({x:left,y:top,width:right-left,height:bottom-top});
+    });
+    for (const type of ['pointerup','pointercancel','lostpointercapture']) panel.addEventListener(type,finishGesture);
+    window.addEventListener('blur',()=>finishGesture());
+    window.addEventListener('resize',fitPanel);
+    new ResizeObserver(()=>{ if (!gesture && !panel.hidden) redraw(); }).observe(U.$('.pad-paper',panel));
+  }
   function toggle() {
     if (!panel) build();
     const show = panel.hidden;
     if (!show) commitText();
-    if(show) fitPanel();
+    if (!show) finishGesture();
     panel.hidden = !show;
-    if (show) { Realm.refresh(); redraw(); panel.focus({ preventScroll: true }); }
+    if (show) { if (typeof Realm !== 'undefined') Realm.refresh(); fitPanel(); panel.focus({ preventScroll: true }); }
     const b = document.getElementById('padMini'); if (b) b.classList.toggle('on', show);
   }
   return { toggle, get open() { return !!panel && !panel.hidden; } };

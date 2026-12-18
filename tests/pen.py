@@ -19,6 +19,10 @@ def serve(d):
  h=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=str(d)))
  threading.Thread(target=h.serve_forever,daemon=True).start()
  return 'http://127.0.0.1:%s/'%h.server_port
+window_test='--window' in sys.argv
+if window_test:
+ from pad_window import verify
+ sys.argv.remove('--window')
 sites=[('new',serve(root))]
 if len(sys.argv)>1:
  orig=serve(Path(sys.argv[1]))
@@ -27,7 +31,9 @@ with sync_playwright()as pl:
  b=pl.chromium.launch(channel='msedge',headless=True,args=['--mute-audio'])
  for site,url in sites:
   for w in [390,1280]:
-   ctx=b.new_context(viewport={'width':w,'height':900});p=ctx.new_page();p.set_default_timeout(8000)
+   if window_test:
+    unit['subject']=qb['subjects'][0]['theme']='physics' if w==390 else 'math'
+   ctx=b.new_context(has_touch=window_test,device_scale_factor=2 if window_test else 1,viewport={'width':w,'height':900});p=ctx.new_page();p.set_default_timeout(8000)
    errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
    ctx.route('https://**/*',lambda r:r.abort())
    ctx.route('http://127.0.0.1:18769/**',lambda r:r.abort())
@@ -50,8 +56,13 @@ with sync_playwright()as pl:
       App.go('run',r)
     }""")
     f.wait_for_selector('#eHero canvas[data-pose]')
+    if window_test and site!='classic':assert f.evaluate('PAD.open'), (site,w,unit['subject'])
     if not f.evaluate('PAD.open'):f.click('#toolBtn');f.click('#padMini')
     cv=f.locator('.pad-paper canvas');cv.wait_for()
+    if window_test:
+     verify(p,f,site,w)
+     assert not errors,errors
+     continue
     f.evaluate("""()=>{window.results={starts:[],attacks:[],hits:[],sounds:[],poses:[],inks:0,max:0}
      document.addEventListener('inkstart',e=>results.starts.push([e.detail.cls,e.target.querySelector('canvas').dataset.pose,e.target.querySelector('.ink-weapon')?.dataset.job]))
      document.addEventListener('inkstroke',()=>{results.inks++;results.max=Math.max(results.max,document.querySelectorAll('#stage .fx').length)})
@@ -109,7 +120,7 @@ with sync_playwright()as pl:
     assert not errors,errors
     print(site,w,'starts',len(a['starts']),'strokes',a['inks'],'full attacks',len(a['attacks']),'max effects',a['max'],flush=True)
    except Exception:
-    snap('failed');print('errors',errors,flush=True);raise
+    p.screenshot(path=out/f'{site}-{w}-failed.png');print('errors',errors,flush=True);raise
    finally:
     p.evaluate('s=>{localStorage.clear();for(const [k,v]of Object.entries(s))localStorage.setItem(k,v)}',backup)
     ctx.close()
