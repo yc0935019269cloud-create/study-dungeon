@@ -1,3 +1,4 @@
+from navigation import action,manager,language
 """Restore the old exact boundary, grow the run, back up, and recover a damaged record."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -8,8 +9,8 @@ def dumps(v):return json.dumps(v,ensure_ascii=False,separators=(',',':')).encode
 with sync_playwright() as pl,tempfile.TemporaryDirectory() as folder:
  b=pl.chromium.launch(channel='msedge',headless=True,args=['--mute-audio','--disable-audio-output'])
  p=b.new_page();p.set_default_timeout(30000)
- p.goto((root/'index.html').as_uri())
- act=lambda name:p.locator('[data-action="'+name+'"]').first.click()
+ p.goto(manager((root/'index.html').as_uri()))
+ act=lambda name:action(p,name)
  p.wait_for_selector('[data-action=restore]')
  fresh=p.evaluate('Vault.fresh()')
  data=[]

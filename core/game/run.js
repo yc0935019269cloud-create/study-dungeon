@@ -60,6 +60,7 @@ class Run {
   }
   priceMul() { return (this.has('badge') ? 0.8 : 1) * (this.has('compass') ? 0.7 : 1) * (this.D(6) ? 1.3 : 1); }
   xpNeed() { return 40 + 30 * (this.p.lv - 1); }
+  xpLeft() { return Math.max(0, this.xpNeed() - this.p.xp); }
   gainXp(n) {
     const g = Math.round(n * this.p.xpMul); this.p.xp += g; this.s.stats.xp += g;
     let ups = 0;

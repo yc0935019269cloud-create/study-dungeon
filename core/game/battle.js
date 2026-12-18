@@ -61,7 +61,7 @@ const RunUI = (() => {
       <div class="panel"><h3>${U.esc(s.title)}</h3>
         ${prog}
         <div class="stat-line"><span>命中率</span><b>${acc}%（${s.stats.correct}/${s.stats.answered}）</b></div>
-        <div class="stat-line"><span>等級</span><b>Lv.${p.lv}</b></div>
+        <div class="stat-line"><span>等級</span><b>Lv.${p.lv} <small data-xp-left>↑ ${R.xpLeft()} XP</small></b></div>
         <div class="bar xp mt" style="height:12px"><i style="width:${U.pct(p.xp, R.xpNeed())}%"></i></div>
         <div class="stat-line"><span>生命</span><b class="red-t">${p.hp} / ${p.maxHp}</b></div>
         <div class="stat-line"><span>攻擊力</span><b>${Math.round(p.atk * p.atkMul)}${s.bf && s.bf.curse ? `<span class="red-t">(-${s.bf.curse})</span>` : ''}</b></div>

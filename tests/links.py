@@ -1,3 +1,4 @@
+from navigation import action,manager,language
 from pathlib import Path
 import tempfile,json,threading,http.server,functools,subprocess
 from playwright.sync_api import sync_playwright
@@ -14,12 +15,12 @@ with sync_playwright()as pl,tempfile.TemporaryDirectory()as tmp:
  fixture=json.loads(subprocess.check_output(['node',str(d/'tests/fixture.cjs')]))
  p=b.new_page();p.set_default_timeout(20000)
  errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
- act=lambda k:p.locator('[data-action="'+k+'"]').first.click()
+ act=lambda k:action(p,k)
  wait=lambda k:p.wait_for_selector('[data-action="'+k+'"]')
  # A real native directory handle with files in this disposable browser's sandbox.
  # Stub only the system selection dialog. The app has no write calls.
  for url in ['http://127.0.0.1:%d/project/'%srv.server_port]:
-  p.goto(url);wait('dir')
+  p.goto(manager(url));wait('dir')
   p.evaluate("""async p=>{
     const root=await navigator.storage.getDirectory(),folder=await root.getDirectoryHandle('samples',{create:true})
     for(let i=0;i<20;i++){
@@ -78,7 +79,7 @@ with sync_playwright()as pl,tempfile.TemporaryDirectory()as tmp:
   u=dict(fixture,id='file'+str(j),title='disk-sentinel-'+str(j))
   u['questions']=[dict(fixture['questions'][0],id='q'+str(i),stem=str(i)+'?',steps=['數'*350]*3,feedback=['例'*350]*4,ref='文'*350,options=[str(k)+'選'*128 for k in range(4)]) for i in range(95)]
   (disk/(str(j)+'.json')).write_text(json.dumps(u,ensure_ascii=False),'utf8')
- p.goto((d/'index.html').as_uri());wait('dir')
+ p.goto(manager((d/'index.html').as_uri()));wait('dir')
  assert p.evaluate('isSecureContext')
  for i in range(2):
   p.evaluate('()=>{window.showDirectoryPicker=undefined;window.showOpenFilePicker=undefined}')

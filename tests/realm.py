@@ -1,3 +1,4 @@
+from navigation import action,manager,language
 """Exercise the runtime without sending any study data."""
 import json,subprocess,sys,tempfile
 from pathlib import Path
@@ -10,8 +11,8 @@ with sync_playwright() as pl,tempfile.TemporaryDirectory() as tmp:
  p.on('pageerror',lambda e:err.append(str(e)))
  p.on('request',lambda r:net.append(r.url) if r.url.startswith('http') else None)
  p.set_default_timeout(4500)
- p.goto((root/'index.html').as_uri())
- act=lambda a:p.locator('[data-action="'+a+'"]').first.click()
+ p.goto(manager((root/'index.html').as_uri()))
+ act=lambda a:action(p,a)
  act('import')
  unit=json.loads(subprocess.check_output(['node',str(root/'tests/fixture.cjs')]))
  unit['subject']='auto'

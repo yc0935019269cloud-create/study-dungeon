@@ -67,16 +67,24 @@ const Vault=(()=>{
   }
   function validateRealm(obj,keys,ids){
     assert(obj&&typeof obj==='object'&&!Array.isArray(obj),'backupErr')
-    function walk(x){
+    function walk(x,stars=false){
       if(typeof x==='string')assert(!/<[/!a-z][^>]*>|javascript:|https?:\/\/|data:text|<[^>]+\son[a-z]+\s*=/i.test(x),'backupErr')
       if(x&&typeof x==='object')for(const [k,v] of Object.entries(x)){
-        assert(!['__proto__','constructor','prototype'].includes(k)&&!/[<>"']/.test(k),'backupErr');walk(v)
+        assert(!['__proto__','constructor','prototype'].includes(k)&&!/[<>]/.test(k),'backupErr')
+        if(/["']/.test(k)){
+          assert(stars&&k.startsWith('[')&&Array.isArray(JSON.parse(k)),'backupErr')
+        }
+        walk(v,k==='starred')
       }
     }
     for(const [k,v] of Object.entries(obj)){
-      assert(/^(qg_realm_(profile|qstats|wrong|run|settings|favorites|pomo|audio)|bankFilters|calc|haptic|winsize)$/.test(k)&&typeof v==='string','backupErr')
+      assert(/^(qg_realm_(profile|qstats|wrong|run|settings|favorites|pomo|audio|learn)|bankFilters|calc|haptic|winsize|readLight)$/.test(k)&&typeof v==='string','backupErr')
       const data=Dungeon.parse(v,limit)
       walk(data)
+      if(k==='qg_realm_learn'){
+        const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v)
+        assert(record(data)&&['les','rev','stat','cfg'].every(f=>record(data[f])),'backupErr')
+      }
       if(k==='qg_realm_profile')assert(data?.stats&&data?.pets&&Object.hasOwn(Dungeon.jobs,data.activeClass),'backupErr')
       if(k==='qg_realm_run'){
         assert(Object.hasOwn(obj,'qg_realm_profile'),'backupErr')
@@ -226,5 +234,5 @@ const Vault=(()=>{
     })).catch(()=>{fallback();notify('memory')})
     return chain
   }
-  return {restore,checkpoint,get pending(){return !!restoringTask},rescue:()=>rescueData,open,inspect,save,fresh,job,limit,flush:()=>restoringTask||chain}
+  return {restore,checkpoint,get pending(){return !!restoringTask},rescue:()=>rescueData,open,inspect,save,fresh,job,limit,flush:()=>{window.Adventure?.flushInk?.();return restoringTask||chain}}
 })()

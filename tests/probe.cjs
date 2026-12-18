@@ -12,6 +12,6 @@ const result=vm.runInContext('('+function(){
    return [k.id,k.skills.map(s=>[s.id,s.lv,s.cd]),r.p.hp,r.s.mon.hp,r.s.combo,x,y]
  })
  const r=Run.create({},[]);r.p.xp=17
- return {combat,left:r.xpLeft?.()??null}
+ return {combat,left:r.xpLeft?.()??null,progress:r.xpPercent?.()??null}
 }.toString()+')()',ctx)
 process.stdout.write(JSON.stringify(result))

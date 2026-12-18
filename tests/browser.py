@@ -1,3 +1,4 @@
+from navigation import action,manager,language
 """Edge regression tests, muted. External API calls are intercepted."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -17,7 +18,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pl:
  p.add_init_script("window.NativeAudio=Audio;window.Audio=class extends NativeAudio{constructor(...args){super(...args);window.recent=this}}")
  p.on('pageerror',lambda e:errors.append(str(e)))
  p.on('request',lambda r:external.append(r.url) if r.url.startswith('http') else None)
- click=lambda a:p.locator('[data-action="'+a+'"]').first.click()
+ click=lambda a:action(p,a)
  val=lambda s:p.evaluate('()=>'+s)
  def until(expr,pg=p):
   for _ in range(90):
@@ -26,7 +27,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pl:
   print(pg.evaluate("()=>[window.recent?.src,window.recent?.currentTime,window.recent?.networkState,window.recent?.readyState,window.recent?.error?.message,document.querySelector('#musicStatus')?.textContent]"),errors)
   raise AssertionError(expr)
  def load(url=(d/'index.html').as_uri()):
-  p.goto(url);p.wait_for_selector('[data-action=camp]')
+  p.goto(manager(url));p.wait_for_selector('[data-action=camp]')
  def paste(s):p.fill('#raw',s);click('preview')
  def backup():
   with p.expect_download()as got:click('backup')
@@ -166,11 +167,11 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pl:
  click('import');file(fixture);click('commit')
  p.evaluate('()=>Vault.flush()')
  second=p.context.new_page()
- second.goto('http://127.0.0.1:%d/demo/'%srv.server_port)
+ second.goto(manager('http://127.0.0.1:%d/demo/'%srv.server_port))
  second.wait_for_selector('[data-action=camp]')
  assert second.evaluate('state.units.length')==1
  click('style');p.select_option('#item',index=3);p.evaluate('()=>Vault.flush()')
- second.locator('[data-action=style]').first.click()
+ action(second,'style')
  second.select_option('#item',index=4)
  second.evaluate('()=>Vault.flush()')
  assert second.locator('#warning').inner_text()

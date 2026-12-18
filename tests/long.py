@@ -1,3 +1,4 @@
+from navigation import action,manager,language
 from playwright.sync_api import sync_playwright
 from pathlib import Path as P
 import json,sys,traceback
@@ -18,8 +19,8 @@ with sync_playwright() as pl:
  errors=[];p.on('pageerror',lambda e:(print('ERROR',str(e)[:140],e.stack[:240],flush=True),errors.append(str(e))))
  p.on('console',lambda m:print('console',m.text[:130]) if m.type=='error' else None)
  p.on('requestfailed',lambda r:print('failed',r.url[:98]))
- p.goto((d/'index.html').as_uri())
- act=lambda a:p.locator('[data-action="'+a+'"]').first.click()
+ p.goto(manager((d/'index.html').as_uri()))
+ act=lambda a:action(p,a)
  p.select_option('#language',sys.argv[1]);act('import')
  pack=p.evaluate("()=>Adventure.random()")
  pack['subject']='other';pack['id']='test';pack['title']='整合試玩'

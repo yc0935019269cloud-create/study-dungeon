@@ -12,7 +12,7 @@ const FX = (() => {
     bard: { lyre: true }
   };
   /* hd=true：使用 Scale2x 放大後的細緻版圖（造型不變、像素點變小），營地用 */
-  const hdImg=(ic,size)=>SP.tile(ic,size);
+  const hdImg=(ic,size)=>{const src=DungeonTiles['hd:'+ic];return src?`<span class="sp" style="width:${size}px;height:${size}px"><img class="px" src="${src}" alt=""></span>`:SP.tile(ic,size)};
   function weaponHTML(cls, hd, k = 1) {
     const w = WEAPONS[cls] || WEAPONS.knight;
     if (w.unarmed) return '';

@@ -18,7 +18,7 @@ def build(app,player,dest):
  with zipfile.ZipFile(dest/'pages-app.zip','w') as z:
   z.writestr('.nojekyll','')
   z.writestr('web/hosting.js',conf)
-  for name in runtime.files()+['LICENSE','NOTICE','docs/ART_PROVENANCE.md','docs/ASSETS.tsv','docs/MUSIC.md']:
+  for name in runtime.files()+['LICENSE','NOTICE','docs/ART_PROVENANCE.md','docs/ASSETS.tsv','docs/MUSIC.md','docs/AI.md']:
    if name in ('web/hosting.js','web/youtube.js','web/youtube.html'):continue
    if name=='index.html':
     z.writestr(name,(root/name).read_text('utf8').replace("frame-src 'self' http://127.0.0.1:* http://localhost:* https:;", "frame-src 'self' "+b+';'))

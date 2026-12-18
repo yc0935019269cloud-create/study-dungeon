@@ -1,3 +1,4 @@
+from navigation import action,manager,language
 """Reproduce linked-deck revisions, title, bad saves, checkpoint and ink + Smite."""
 from playwright.sync_api import sync_playwright
 import json,tempfile,subprocess,threading,http.server,functools
@@ -14,9 +15,9 @@ with sync_playwright() as pl,tempfile.TemporaryDirectory() as td:
  b=pl.chromium.launch(channel='msedge',headless=True,args=['--mute-audio','--disable-audio-output'])
  errors=[]
  def page(url):
-  p=b.new_page();p.set_default_timeout(6000);p.on('dialog',lambda d:d.accept());p.on('pageerror',lambda e:errors.append(str(e)));p.goto(url)
+  p=b.new_page();p.set_default_timeout(6000);p.on('dialog',lambda d:d.accept());p.on('pageerror',lambda e:errors.append(str(e)));p.goto(manager(url))
   p.wait_for_selector('[data-action=restore]');return p
- def act(a):p.locator('[data-action="'+a+'"]').first.click()
+ def act(a):action(p,a)
  def wait(a):p.wait_for_selector('[data-action="'+a+'"]')
  def flush():p.evaluate('()=>Vault.flush()');assert not p.evaluate('!!Vault.rescue()')
  def refresh():flush();p.reload();wait('restore')

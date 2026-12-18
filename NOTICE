@@ -13,3 +13,7 @@ https://creativecommons.org/publicdomain/zero/1.0/
 assets/music 配樂取自 14 筆 OpenGameArt CC0 來源，經轉碼與響度處理。作者、來源、原始附件與授權見 docs/MUSIC.md。
 YouTube 播放器、影音、商標及個人匯入資料不適用上述授權。播放行為受 YouTube 條款規範。
 https://www.youtube.com/t/terms
+
+core/game/tiles.js 內嵌的 Tiny Dungeon 圖塊與原站色彩、尺寸變體採 CC0，見 core/game/Kenney-LICENSE。字型 Cubic 11 授權見 core/game/Cubic11-LICENSE。
+assets/ambient 的四種錄音源自 OpenGameArt CC0，來源見 core/game/Ambient-CREDITS。本版轉為 Ogg Vorbis。
+wllama 2.3.7 與 llama.cpp 皆採 MIT，見 vendor/wllama/LICENSE 與 vendor/wllama/LLAMA-LICENSE。Qwen 模型由玩家首次使用時另行下載，見 docs/AI.md。

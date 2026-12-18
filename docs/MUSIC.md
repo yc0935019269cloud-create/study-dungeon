@@ -33,3 +33,7 @@
 - 只有按下播放後才載入官方服務。連結只記在本瀏覽器，可按「清除連結」。不寫入備份。嵌入播放會向 YouTube 傳送影片或清單識別碼與一般連線資訊，例如來源網站、IP 及平台可能使用的 Cookie。播放頁載入官方腳本，建議使用獨立來源，避免和不受信任網站共用來源。
 - 本機網站以 127.0.0.1 和 localhost 兩個不同來源隔離官方播放頁與遊戲。正式託管須另行配置受信任的獨立播放來源，未配置時使用內建配樂。
 - 雙擊檔案缺少 YouTube 必要的 HTTP Referer，故直接回到合成音樂。網站中遇離線、嵌入失敗或逾時也改用內建音樂。瀏覽器阻止自動播放時請按官方播放鍵。若要刪除所有資料，清除此瀏覽器的網站資料前先另存教材與進度。
+
+## 環境音
+
+雨、海浪、水流與柴火採原站使用的四段實錄，轉為 Ogg Vorbis。逐一核對 [Rain](https://opengameart.org/content/rain-loopable)、[Beach Ocean Waves](https://opengameart.org/content/beach-ocean-waves)、[Sea and river wave sounds](https://opengameart.org/content/sea-and-river-wave-sounds)、[Fireplace Sound loop](https://opengameart.org/content/fireplace-sound-loop) 標示 CC0。檔案及 SHA-256 在 ASSETS.tsv。原站的個人錄音與自備商業配樂不納入。

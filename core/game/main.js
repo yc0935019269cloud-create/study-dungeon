@@ -15,6 +15,7 @@ const App = (() => {
     curEntry = { name, arg };
     const btnBack = U.$('#btnBack'); if (btnBack) btnBack.disabled = !hist.length;
     Realm.releasePaper();
+    AI.toggle(false);
     RunUI.stopTimer && RunUI.stopTimer();
     typeof LEARN_UI !== 'undefined' && LEARN_UI.leave();
     U.clearModals();
@@ -57,7 +58,8 @@ const App = (() => {
   function closeVol() { const v = U.$('#volPop'); if (v) v.remove(); }
   function toggleVol() {
     if (U.$('#volPop')) return closeVol();
-    const pop = U.h('<div id="volPop" class="panel"><h3>音量</h3></div>');
+    const pop = U.h('<div id="volPop" class="panel"><h3>音量 <button class="px-btn small" id="ytMini" style="float:right">YouTube</button></h3></div>');
+    pop.querySelector('#ytMini').onclick=()=>{closeVol();Realm.exit('music')}
     pop.appendChild(Screens.volumeControls());
     document.body.appendChild(pop);
     setTimeout(() => document.addEventListener('pointerdown', function out(e) {

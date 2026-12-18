@@ -28,7 +28,9 @@ runNumbers|備份裡的遠征數值缺漏或不正確，無法還原。原進度
 rescueHelp|已暫停存檔。若曾還原，可直接下載當時的還原前備份。原始資料可在營地用「救援存檔」另存。|Saving paused. If you restored a save, download your pre-restore backup here. Use Recover save at camp to export the raw data.|保存を停止しました。復元前のバックアップはここからダウンロードできます。元データはキャンプの「保存データ救出」で書き出せます。
 checkpointUnavailable|目前讀不到還原前備份。請先另存資料，再重新開啟遊戲到營地下載。|Cannot access the pre-restore backup. Export your data, then reopen the game and try again at camp.|復元前のバックアップを読み込めません。データを書き出してゲームを開き直し、キャンプで再度お試しください。
 noCopy|還沒有還原前備份。|No pre-restore backup yet.|復元前のバックアップはありません。
-app|刷框架|Study Dungeon|学習ダンジョン
+manage|素材與存檔|Library & saves|教材とセーブ
+tools|多功能|Tools|ツール
+app|刷題地牢|Study Dungeon|学習ダンジョン
 camp|營地|Camp|拠点
 library|學習單元|Library|学習単元
 battle|遠征|Quest|遠征
@@ -151,6 +153,10 @@ ask|你的提問|Your question|質問
 attach|附上目前的題目與選項|Include current question and options|現在の問題と選択肢を添付
 approve|確認傳送|Confirm send|送信を確認
 off|清除金鑰與對話|Forget key and chat|キーと会話を消去
+localAsk|本機提問|Ask on device|端末で質問
+localHelp|免帳號與金鑰，初次提問會從 Hugging Face 下載約 429 MB，問題留在瀏覽器。|No login or key. First use downloads 429 MB from Hugging Face. Questions stay on your device.|初回は Hugging Face から約429 MBをダウンロード。アカウントやキーは不要で、質問は端末内で処理します。
+localError|未完成。請檢查連線及裝置空間，或縮短問題再試。|Check network, storage and memory, or shorten your question.|通信・空き容量を確認するか、質問を短くしてください。
+proxySettings|自備代理與 API（選用）|Personal API proxy (optional)|個人 API プロキシ（任意）
 aiHelp|預設關閉。只在確認後將預覽內容與個人金鑰傳給你指定的 HTTPS 代理，第三方可能留存或收費。請用限額代理金鑰。|Off by default. Confirmation sends the preview and your key to your HTTPS proxy. It may log or charge. Use a restricted token.|初期状態は無効。確認後、表示した内容とキーを指定の HTTPS プロキシに送信します。保存や課金の可能性があります。
 badAI|請填入可信任的 HTTPS 完整網址、模型、金鑰與問題。|Enter a trusted HTTPS URL, model, key and question.|信頼できる HTTPS URL、モデル、キー、質問を入力してください。
 aiFail|無法取得回應，請檢查金鑰、額度、網路及代理 CORS。未自動重送。|Check key, quota, network and proxy CORS. No automatic retry.|キー、上限、通信、CORS を確認してください。自動再送はしません。

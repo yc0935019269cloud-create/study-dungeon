@@ -1,3 +1,4 @@
+from navigation import action,manager,language
 import sys, tempfile,zipfile
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -38,8 +39,8 @@ with tempfile.TemporaryDirectory()as t,sync_playwright()as pl:
      import mimetypes
      route.fulfill(content_type=mimetypes.guess_type(name)[0] or 'application/octet-stream',body=z.read(name));return
   errors.append(url);route.fulfill(status=404)
- p.route('**/*',handle);p.goto(app)
- click=lambda a:p.locator('[data-action="'+a+'"]').first.click()
+ p.route('**/*',handle);p.goto(manager(app))
+ click=lambda a:action(p,a)
  click('adventure');p.frames[1].click('.modal .gold');p.frames[1].wait_for_selector('#camp')
  click('camp');assert all(u.startswith(app) for u in requests)
  click('music');p.select_option('#track','yt')

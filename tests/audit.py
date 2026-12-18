@@ -13,11 +13,15 @@ allow=set(runtime.files())
 assert allow<=names,allow-names
 assert len([x for x in allow if x.endswith('.png')])==671
 assert len([x for x in allow if x.endswith('.mp3')])==14
+assert {x for x in allow if x.endswith('.ogg')}=={'assets/ambient/'+k+'.ogg' for k in ['rain','waves','stream','fire']}
 assert not [n for n in names if n.startswith(('local/','.env','dist/','docs/tests/','docs/prompts/'))]
 assert not [n for n in names if n.startswith('assets/') and n not in allow]
 deny=r'(?i)(?:sk-[a-zA-Z0-9_-]{20,}|AIza[\w-]{34,}|gh[pousr]_\w{32,}|github_pat_\w{25,}|eyJ[\w-]{12,}\.[\w-]{10,}\.[\w-]+|sb_(?:publishable|secret)_[\w-]{20,}|-----BEGIN .{0,10}PRIVA' r'TE KEY|[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}|[A-Z]:[\\/]+(?:Users|NEWTEST)|\.github\.io/|\.supabase\.co/)'
 for n in sorted(names):
  p=root/n
+ if n.endswith('.ogg'):
+  assert n in allow and p.read_bytes().startswith(b'OggS'),n
+  continue
  if n.endswith(('.png','.mp3')):continue
  txt=p.read_text('utf8')
  assert not re.search(deny,txt),n

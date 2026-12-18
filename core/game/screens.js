@@ -271,13 +271,16 @@ const Screens = (() => {
     const m = U.modal({ title: '選擇你的第一隻夥伴', closable: false, body: `<p class="center dim">牠會陪你一起闖地牢、一起刷題。其他夥伴之後也能在寵物小屋解鎖。</p>
       <div class="grid g3" id="stp">${petOrder(C.PETS.filter(p => p.starter)).map(p => `<div class="panel dark pet-pick ${p.id === pick ? 'sel' : ''} ${p.special ? 'pet-special' : ''}" data-id="${p.id}">
         ${p.special ? '<span class="pet-special-tag">💝 特別款</span>' : ''}<div class="pet-stage">${SP.pet(p.id, 124, 'anim-float')}</div><b class="gold-t">${p.special ? U.esc(p.name) + '・' : ''}${p.kind}</b>${p.story ? `<p class="small-t pet-story">${U.esc(p.story)}</p>` : ''}<p class="small-t">${p.desc(1)}</p></div>`).join('')}</div>
-      <div class="row mt" style="justify-content:center">幫牠取名字：<input class="px-in" id="stn" maxlength="8" value="咪咪"></div>`,
+      <div class="row mt" style="justify-content:center">幫牠取名字：<input class="px-in" id="stn" maxlength="8" value="咪咪"><select class="px-in" id="starterLang" translate="no" aria-label="Language"><option value="0">ZH</option><option value="1">EN</option><option value="2">JA</option></select></div>`,
       buttons: [{ label: '就決定是你了！', cls: 'gold', onClick: () => {
         const p = P(); const name = C.pet(pick).fixedName ? C.pet(pick).name : (U.$('#stn').value || '').trim() || C.pet(pick).name;
         p.pets[pick] = p.pets[pick] || { lv: 1, xp: 0 }; p.activePet = pick; p.petNames[pick] = name; p.starterPicked = true;
         Store.saveProfile(); SFX.play('level'); U.toast(`${name} 成為你的夥伴了！`); hub();
         setTimeout(() => { if (U.$('#camp')) newsModal(); }, 500);   // 這個視窗關掉後再看更新公告（hub 裡那次會因視窗還開著而略過）
       } }] });
+    const choose=U.$('#starterLang',m.el)
+    choose.value=parent.Adventure.language
+    choose.onchange=()=>{Realm.exit('language',choose.value);const menu=U.$('#language');if(menu)menu.value=choose.value}
     U.$$('.pet-pick', m.el).forEach(el => el.onclick = () => {
       pick = el.dataset.id; SFX.play('pet');
       U.$$('.pet-pick', m.el).forEach(x => x.classList.toggle('sel', x === el));
@@ -393,7 +396,7 @@ const Screens = (() => {
 
 
       { id: 'bank', g: 'study', icon: 63, t: '題庫', d: `${window.QB.questions.length} 題・錯題本 ${wrongN} 題未掌握` },
-      { id: 'ai', g: 'study', icon: 84, t: 'AI 助教', d: '自備代理，確認後傳送' },
+      { id: 'ai', g: 'study', icon: 84, t: 'AI 助教', d: '問觀念、問題目，附出處' },
       { id: 'pomo', g: 'study', icon: 115, t: '番茄鐘', d: `今天 🍅 ${POMO.data.log.filter(l => new Date(l.t).toDateString() === new Date().toDateString()).length} 顆・專注花園 ${POMO.data.garden.length} 株` },
 
 
@@ -604,7 +607,7 @@ const Screens = (() => {
         <div class="frow"><label>科目</label><span id="fsj">${chipGroup(MAIN_SUBJ.map(s => [s, C.SUBJECTS[s].name]), state.subjects)}</span></div>
         <div class="frow"><label>題本</label><span id="fy"></span></div>
         <div class="frow"><label>題型</label><span id="ft">${chipGroup(TYPES, state.types)}</span></div>
-        <div class="frow"><label>星號</label><span id="fstar"><span class="chip ${state.starOnly === 'exact' ? 'on' : ''}" data-v="exact">★ 只刷收藏</span><span class="chip ${state.starOnly && state.starOnly !== 'exact' ? 'on' : ''}" data-v="related">★ 收藏題目＋相關題</span></span><span class="small-t dim" style="margin-left:6px">學習模式已加星號 ${typeof LEARN_UI !== 'undefined' ? LEARN_UI.starredTermCount() : 0} 個部位</span></div>
+        <div class="frow"><label>星號</label><span id="fstar"><span class="chip ${state.starOnly === 'exact' ? 'on' : ''}" data-v="exact">★ 只刷星號題目本身</span><span class="chip ${state.starOnly && state.starOnly !== 'exact' ? 'on' : ''}" data-v="related">★ 星號題目＋相關題</span></span><span class="small-t dim" style="margin-left:6px">題庫及課程已加星號 ${typeof LEARN_UI !== 'undefined' ? LEARN_UI.starredTermCount() : 0} 題</span></div>
         <div class="frow"><label>出題</label><span id="fp">${chipGroup([['smart', '未作答＋錯題優先'], ['rand', '隨機'], ['new', '未作答優先'], ['wrong', '錯題優先']], [state.pref], false)}</span></div>
         <div class="frow"><label>同類題</label>${patChip(state)}</div>
         <div class="frow"><label>狀態</label><span id="fs">${chipGroup(STATUS, [state.status], false)}</span></div>
@@ -1029,7 +1032,7 @@ const Screens = (() => {
       <div class="row amb-presets">${AMB.PRESETS.map((pr, i) => `<button class="px-btn small" data-pre="${i}">${pr.name}</button>`).join('')}</div>
       <label class="volrow"><span>白噪音總量</span><input type="range" min="0" max="100" step="1" data-k="amb" value="${Math.round(VOL.get('amb') * 100)}"><b>${Math.round(VOL.get('amb') * 100)}</b></label>
       ${Object.entries(AMB.TYPES).map(([k, t]) => `<label class="volrow amb"><span>${t.icon} ${t.name}</span><input type="range" min="0" max="100" step="1" data-k="amb_${k}" value="${Math.round((VOL.get('amb_' + k) || 0) * 100)}"><b>${Math.round((VOL.get('amb_' + k) || 0) * 100) || '關'}</b></label>`).join('')}
-      <div class="small-t dim">可以同時混合多種聲音，拉到 0 即關閉（程式合成環境音）</div>
+      <div class="small-t dim">可以同時混合多種聲音，拉到 0 即關閉（CC0 實錄環境音）</div>
       <div class="small-t dim">音量控制方式：${U.esc(MIX.info())}${IS_IOS && !navigator.audioSession ? '（iPhone 側邊靜音鍵開啟時會沒有聲音）' : ''}</div></div>`);
     U.$$('input[type=range]', box).forEach(r => {
       r.oninput = () => { VOL.set(r.dataset.k, r.value / 100); r.nextElementSibling.textContent = (r.dataset.k.startsWith('amb_') && +r.value === 0) ? '關' : r.value; };
@@ -1065,7 +1068,7 @@ const Screens = (() => {
           <div class="frow"><label>科目</label><span id="fsj">${chipGroup(MAIN_SUBJ.map(x => [x, C.SUBJECTS[x].name]), state.subjects)}</span></div>
           <div class="frow"><label>範圍</label><span id="fy"></span></div>
           <div class="frow"><label>題型</label><span id="ft">${chipGroup(TYPES, state.types)}</span></div>
-          <div class="frow"><label>星號</label><span id="fstar"><span class="chip ${state.starOnly === 'exact' ? 'on' : ''}" data-v="exact">★ 只刷收藏</span><span class="chip ${state.starOnly && state.starOnly !== 'exact' ? 'on' : ''}" data-v="related">★ 收藏題目＋相關題</span></span><span class="small-t dim" style="margin-left:6px">學習模式已加星號 ${typeof LEARN_UI !== 'undefined' ? LEARN_UI.starredTermCount() : 0} 個部位</span></div>
+          <div class="frow"><label>星號</label><span id="fstar"><span class="chip ${state.starOnly === 'exact' ? 'on' : ''}" data-v="exact">★ 只刷星號題目本身</span><span class="chip ${state.starOnly && state.starOnly !== 'exact' ? 'on' : ''}" data-v="related">★ 星號題目＋相關題</span></span><span class="small-t dim" style="margin-left:6px">題庫及課程已加星號 ${typeof LEARN_UI !== 'undefined' ? LEARN_UI.starredTermCount() : 0} 題</span></div>
           <div class="frow"><label>出題</label><span id="fp">${chipGroup([['smart', '未作答＋錯題優先'], ['rand', '隨機'], ['new', '未作答優先'], ['wrong', '錯題優先']], [state.pref], false)}</span></div>
           <div class="frow"><label>同類題</label>${patChip(state)}</div>
         </div>
@@ -1338,6 +1341,11 @@ const Screens = (() => {
   function settings() {
     const st = Store.settings;
     scr().innerHTML = `<div class="panel" style="max-width:720px;margin:0 auto"><h2>設定與存檔</h2>
+      <div class="panel dark mb">
+        <div>目前版本　${Realm.classic?'原版戰鬥':'共用核心 3.2.0'}</div>
+        <p class="small-t dim">切換後會重新載入，沿用這台裝置的進度。建議先匯出存檔。</p>
+        <a id="switchCore" href="#" class="px-btn small">${Realm.classic?'使用筆擊戰鬥':'切回原版戰鬥'}</a>
+      </div>
       <label class="row"><input type="checkbox" id="s1" ${st.autoExplain ? 'checked' : ''}> 答對後也自動展開詳解</label>
       <label class="row mt"><input type="checkbox" id="s2" ${st.confirmSingle ? 'checked' : ''}> 單選題需按「確認作答」才送出（避免誤觸）</label>
       <label class="row mt"><input type="checkbox" id="sPfx" ${st.pfx !== false ? 'checked' : ''}> 像素特效</label>
@@ -1346,10 +1354,15 @@ const Screens = (() => {
         <span class="dg-pin-demo" id="sPinDemo" style="--pin:${st.pinSize || 18}px">3</span><button class="px-btn small" id="sPinReset">預設</button></div>
       <p class="dim small-t" style="margin-top:2px">圓圈太大擋到構造就調小；手機上會再自動小一點。點擊範圍不受影響。</p>
       <hr class="px"><h3>音量</h3><div id="volbox"></div>
-      <hr class="px"><h3 id="musicbox">背景音樂</h3><div id="musicset"></div>
+      <hr class="px"><h3 id="musicbox">背景音樂 <button class="px-btn small" id="ytSettings">YouTube</button></h3><div id="musicset"></div>
       <hr class="px">
-      <h3>存檔</h3><p>備份與還原包含完整遠征及個人單元。</p>
-      <button class="px-btn blue" id="manage">管理存檔</button>
+      <h3>存檔</h3><p class="dim small-t">進度自動存在這台電腦的瀏覽器中。換電腦或清除瀏覽資料前，請先匯出備份。連結的教材請另存原檔。</p>
+      <div class="row"><button class="px-btn blue" id="ex">匯出存檔</button><label class="px-btn">匯入存檔<input type="file" id="im" accept=".json" hidden></label><button class="px-btn red" id="rs">重置全部進度</button></div>
+      <hr class="px"><h3>素材與存檔</h3><div id="cloudBox" class="row">
+      <button class="px-btn" id="manage">連結教材與備份救援</button>
+      <button class="px-btn" id="quickStyle">練習造型</button>
+      <button class="px-btn" id="demoMini">${parent.Adventure.demo?'離開試玩':'隨機試玩'}</button></div>
+      <hr class="px"><h3>AI 助教</h3><div id="aiOptions"></div>
 
       <hr class="px"><h3>操作說明</h3>
       <p class="small-t">・選擇題可用鍵盤 <span class="kbd">A</span>–<span class="kbd">J</span> 或 <span class="kbd">1</span>–<span class="kbd">5</span> 作答，<span class="kbd">Enter</span> 確認/繼續。<br>・答對＝攻擊怪物，連續答對有連擊加成；答錯＝怪物反擊。多選題部分正確會造成擦傷並承受一半反擊。<br>・每清除 3 層可從天賦或遺物中擇一強化；擊敗怪物後可選擇事件、篝火、行商、寶箱等岔路。<br>・結算獲得魂晶，可在「永久強化」「遺物圖鑑」「寵物小屋」使用。</p>
@@ -1363,7 +1376,18 @@ const Screens = (() => {
     U.$('#sPinReset').onclick = () => { setPin(18); SFX.play('click'); };
     U.$('#volbox').appendChild(volumeControls());
     musicSettings(U.$('#musicset'));
-    U.$('#manage').onclick=()=>Realm.exit('camp');
+    U.$('#switchCore').onclick=e=>{e.preventDefault();Realm.exit('variant',Realm.classic?'ink':'classic')}
+    U.$('#ytSettings').onclick=()=>Realm.exit('music')
+    U.$('#manage').onclick=()=>Realm.exit('camp')
+    U.$('#quickStyle').onclick=()=>Realm.exit('style')
+    U.$('#demoMini').onclick=()=>Realm.exit('demo')
+    U.$('#ex').onclick=()=>Realm.exit('backup')
+    U.$('#im').onchange=e=>{const file=e.target.files[0];if(file)Realm.exit('restore',file)}
+    U.$('#rs').onclick=async()=>{
+      if(await U.confirm('重置全部進度','這會清除所有養成、遠征與作答紀錄，保留教材並自動備份。確定嗎？'))Realm.exit('reset')
+    }
+    AI.settings(U.$('#aiOptions'))
+    if(parent.Adventure.demo)for(const id of ['ex','im','rs'])U.$('#'+id).disabled=true
 
 
 

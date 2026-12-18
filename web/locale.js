@@ -12,7 +12,7 @@ window.gameLocale=(()=>{
   const source=new WeakMap()
   const attrs=['title','aria-label','placeholder','alt']
   const skip='script,style,textarea,math,.qtext,.md,.opt span,.thumb.txt,.st-name,.chip[data-v^="s-"],.chip[data-v^="e-"],.qmeta>.tag:first-child,.qrow .tag:first-child,[translate=no]'
-  const titles=new Set(QB.exams.map(e=>e.name))
+  const titles=new Set([...QB.exams.map(e=>e.name),...LEARN.packs.flatMap(p=>p.lessons.map(l=>l.title))])
   const han=/[\u3400-\u9fff]/
   let language=parent.document.documentElement.lang
   function translate(value){
@@ -77,6 +77,8 @@ window.gameLocale=(()=>{
   function change(){
     language=parent.document.documentElement.lang
     document.documentElement.lang=language
+    const gameLang=document.getElementById('language')
+    if(gameLang)gameLang.value=parent.Adventure.language
     watch.disconnect()
     scan(document.documentElement)
     if(language!=='zh-Hant')watch.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:attrs})

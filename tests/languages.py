@@ -1,3 +1,4 @@
+from navigation import action,manager,language as select_language
 """Edge focus test: the outer selector must preserve a live game and user text."""
 from playwright.sync_api import sync_playwright
 from pathlib import Path
@@ -14,11 +15,11 @@ with sync_playwright() as pl:
  errors=[]
  p.on('pageerror',lambda e:errors.append(str(e)))
  p.on('request',lambda r:errors.append(r.url) if r.url.startswith('http') else None)
- p.goto((root/'index.html').as_uri())
- act=lambda s:p.locator('[data-action="'+s+'"]').first.click()
+ p.goto(manager((root/'index.html').as_uri()))
+ act=lambda s:action(p,s)
  act('import');p.fill('#raw',json.dumps(pack));act('preview');act('commit')
  def language(i):
-  p.select_option('#language',str(i))
+  select_language(f,str(i))
   assert f.evaluate('document.documentElement.lang')==['zh-Hant','en','ja'][i]
  def check(view):
   body=f.locator('body').inner_text()

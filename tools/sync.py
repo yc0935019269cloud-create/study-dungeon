@@ -36,7 +36,7 @@ def sources(path):
  # The upstream tree is never an output directory.
  path=path.resolve(strict=True)
  if not (path/'js/run.js').is_file():raise SystemExit('找不到原站 js/run.js')
- return ({'index.html':sha((path/'index.html').read_bytes())} if (path/'index.html').is_file() else {}) | {str(f.relative_to(path).as_posix()):sha(f.read_bytes()) for sub in ('js','css') for f in sorted((path/sub).rglob('*')) if f.suffix in ('.js','.css','.html') and not f.is_symlink() and f.resolve().is_relative_to(path) and f.stem not in {'cloud','cloud-config','peglin','novel-audio','novel-audio-data','picfind'}}
+ return ({'index.html':sha((path/'index.html').read_bytes())} if (path/'index.html').is_file() else {}) | {str(f.relative_to(path).as_posix()):sha(f.read_bytes()) for sub in ('js','css','shared/game') for f in sorted((path/sub).rglob('*')) if f.suffix in ('.js','.css','.html') and not f.is_symlink() and f.resolve().is_relative_to(path) and f.stem not in {'cloud','cloud-config','peglin','novel-audio','novel-audio-data','picfind'}}
 if __name__=='__main__':
  p=argparse.ArgumentParser()
  p.add_argument('cmd',choices=['audit','baseline','pack','verify'])

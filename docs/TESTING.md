@@ -11,6 +11,10 @@ python -B -X utf8 tests/boundary.py
 python -B -X utf8 tests/links.py
 python -B -X utf8 tests/revision.py
 python -B -X utf8 tests/languages.py
+python -B -X utf8 tests/camp.py
+python -B -X utf8 tests/impact.py
+python -B -X utf8 tests/pen.py
+node --test tests/xp.test.cjs
 python -B -X utf8 tests/pages.py
 python -B -X utf8 tests/long.py 0
 python -B -X utf8 tools/site.py --zip
@@ -29,3 +33,5 @@ python -B -X utf8 tools/site.py --zip
 - boundary.py 必須等還原完成、回到營地後才重開。建議連跑兩次，確認損壞列與還原前進度分開保存。
 - languages.py 以手機尺寸測營地、初次選寵、14 個頁面和戰鬥中切換，保留存檔及中文教材。另測題庫預覽選項的無障礙標籤隨語系切換，以及麻痺取消暴擊的英日提示。long.py 參數 0、1、2 依序為繁中、英文、日文。以 100 題合成資料實玩遠征、深淵，截圖放在 local 下。路線與答題數隨機。
 - pages.py 在本機讀取兩份臨時 ZIP，模擬兩個 HTTPS 子路徑，使用播放器替身。設定詳見 [Pages](PAGES.md)。
+
+camp.py 從真正的預設入口驗證 390px 與 1280px 的完整遊戲、空白題庫、原版學習通關、設定頁匯出與還原、音量和自備代理。其餘需要直接操作素材管理的測試從 #library 進入，依實際操作打開 ☰ 再選功能。助教代理測試只使用本機替身。首次測試本機模型請在空白的隔離環境從工具列開啟助教，輸入簡短算術，確認沒有任何帶題目的網路請求。下載完成後重開，再斷網提問以檢查快取。

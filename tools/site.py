@@ -4,9 +4,9 @@ from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 import argparse,hashlib,mimetypes,csv,zipfile,shutil
 root=Path(__file__).resolve().parents[1]
 def files():
- names=['vendor/katex/LICENSE','vendor/katex/katex.min.js','web/formula.js','index.html','core/engine.js']+['web/'+n for n in
+ names=['vendor/wllama/LICENSE','vendor/wllama/LLAMA-LICENSE','vendor/wllama/engine.js','web/local-ai.js','vendor/katex/LICENSE','vendor/katex/katex.min.js','web/formula.js','index.html','core/engine.js']+['web/'+n for n in
     'game-text.js locale.js hosting.js links.js frame.js realm.js adventure.js art.js content.js game.css game.js lang.js media.js store.js tracks.js youtube.html youtube.js'.split()]
- names+=sorted(str(f.relative_to(root).as_posix()) for f in (root/'core/game').iterdir() if f.suffix in ('.js','.css') or f.name.startswith('PixelFX-'))
+ names+=sorted(str(f.relative_to(root).as_posix()) for f in (root/'core/game').iterdir() if f.suffix in ('.js','.css') or f.name.startswith(('PixelFX-','Cubic11-','Kenney-','Ambient-')))
  with (root/'docs/ASSETS.tsv').open(encoding='utf8') as f:
   for row in csv.DictReader(f,delimiter='\t'):
    path=row['path'];src=root/path
@@ -18,7 +18,7 @@ def files():
 def build():
  out=root/'dist';out.mkdir(exist_ok=True)
  with zipfile.ZipFile(out/'study-dungeon.zip','w',compression=zipfile.ZIP_STORED)as z:
-  for f in files()+['NOTICE','LICENSE','README.md','docs/ART_PROVENANCE.md','docs/ASSETS.tsv','docs/MUSIC.md','docs/ENGINE.md','docs/原站接入計畫.md','docs/PAGES.md','tools/pages.py','docs/unit.schema.json','docs/TESTING.md','docs/玩法對照表.md','docs/camp.png','tools/site.py']:
+  for f in files()+['NOTICE','LICENSE','README.md','docs/ART_PROVENANCE.md','docs/ASSETS.tsv','docs/MUSIC.md','docs/ENGINE.md','docs/AI.md','docs/原站接入計畫.md','docs/PAGES.md','tools/pages.py','docs/unit.schema.json','docs/TESTING.md','docs/玩法對照表.md','docs/camp.png','tools/site.py']:
    z.write(root/f,f)
  print('dist/study-dungeon.zip')
 def serve(port):
@@ -39,6 +39,7 @@ def serve(port):
     with f.open('rb')as src:shutil.copyfileobj(src,self.wfile)
    except (ConnectionError,BrokenPipeError):pass
  print(f'http://127.0.0.1:{port}/',flush=True)
+ ThreadingHTTPServer.request_queue_size=128
  ThreadingHTTPServer(('127.0.0.1',port),OnlyRuntime).serve_forever()
 if __name__=='__main__':
  p=argparse.ArgumentParser();p.add_argument('--zip',action='store_true');p.add_argument('--port',type=int,default=8765)
