@@ -10,6 +10,9 @@ const App = (() => {
   // 上一頁：記錄離開的畫面，按「↩」回去；'run'（遠征中）不記錄，避免回到已結束/過期的場次物件
   let hist = [], curEntry = null;
   function go(name, arg, opts) {
+    if(parent.Adventure.trial&&curEntry?.name==='run')return Realm.exit(name==='settings'?'settings':'demo');
+    if(name==='library')return Realm.exit('library');
+    if(name==='import'||name==='prompts'||(!QB.questions.length&&['bank','learn','free'].includes(name)))return Realm.exit('import');
     const fromBack = !!(opts && opts.fromBack);
     if (!fromBack && curEntry && curEntry.name !== 'run' && (curEntry.name !== name || curEntry.arg !== arg)) hist.push(curEntry);
     curEntry = { name, arg };

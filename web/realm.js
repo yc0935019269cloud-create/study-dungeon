@@ -147,7 +147,7 @@ const Realm=(()=>{
   return {classic,media,tile,exit,storage,review,bindPaper,releasePaper,answerPaper,refresh}
 })()
 window.dungeonAudio=(kind,v)=>kind==='music'?BGM.hold(v===0):VOL.set(kind,v)
-const IMP={load:async()=>{},tileDesc:()=>'從本機匯入 v2 / v3 JSON',screen:()=>Realm.exit('import')}
+const IMP={load:async()=>{},tileDesc:()=>'新增、管理你的教材',screen:()=>Realm.exit('import')}
 const PROMPTS_UI={screen:()=>Realm.exit('prompt')}
 window.hideTutor=()=>{AI.toggle(false);const key=document.getElementById('key');if(key)key.value=''}
 
@@ -159,4 +159,97 @@ window.startImported=(id,ids)=>{
   }
   if(Store.profile.starterPicked)start()
   else document.querySelector('.modal .gold')?.addEventListener('click',()=>setTimeout(start,300),{once:true})
+}
+
+window.bookIcon=(id,size)=>SP.icon(id,size)
+window.bookToast=text=>U.toast(text)
+window.bookStart=(route,id)=>{
+  function start(){
+    if(route==='settings')return App.go('settings')
+    if(route==='learn')return App.go('learn',{first:id})
+    Screens.startRun({mode:'free',title:'自由遠征',count:20,...(parent.Adventure.trial?{ordered:true}:{}),status:'all',pref:'smart',
+      subjects:['s-'+id],exams:['e-'+id],types:['single','multi','fill','open']})
+  }
+  if(Store.profile.starterPicked)start()
+  else document.querySelector('.modal .gold')?.addEventListener('click',()=>setTimeout(start,0),{once:true})
+}
+
+// A practice boss takes one hit per solved question. No random perks, paper
+// damage or defeat can shorten the three turns. QV handles normal grading.
+window.playTrial=(run,updateHud,playEvents)=>{
+  const s=run.s, panel=U.$('#qpanel'), side=U.$('.battle .side')
+  const topics=['平均加速度','最高點的加速度','速率與動能']
+  const last=()=>s.qi===s.total-1
+  let controls,answer
+  s.mon.maxHp=s.mon.hp=10*s.total
+  s.mon.atk=0
+  panel.classList.add('trial-quiz')
+  U.$('#topTitle').textContent='先玩三題'
+  U.$('#skills').hidden=true
+  side.innerHTML='<section class="panel"><h3>高中物理</h3><div id="trialTopics"></div><button class="px-btn small mt" id="trialExit">結束試玩</button></section>'
+  U.$('#trialExit').onclick=()=>Realm.exit('demo')
+  function progress(){
+    U.$('#trialTopics').innerHTML=topics.map((title,i)=>
+      '<div class="'+(i<s.stats.correct?'green-t':i===s.qi?'gold-t':'dim')+'">'+(i<s.stats.correct?'✓':i+1)+'　'+title+'</div>').join('')
+    const tag=U.$('.floor-tag')
+    tag.setAttribute('translate','no')
+    tag.textContent=(s.qi+1)+' / '+s.total
+    updateHud()
+    U.$('#mAtk').textContent=''
+  }
+  function result(){
+    const next=panel.querySelector('.next-btn')
+    next.textContent=!answer.ok?'再試一次':last()?'＋ 新增教材':'下一題 ▶'
+    if(last()&&answer.ok){
+      panel.querySelector('.verdict').textContent='✓ 三題過關！'
+      next.id='trialCreate'
+    }
+  }
+  function draw(){
+    controls?.destroy()
+    answer=null
+    const q=Store.Q[run.currentQ()]
+    controls=QV.render(panel,q,{
+      onAnswer(res){
+        answer=res
+        s.stats.answered++
+        SFX.play(res.ok?'correct':'wrong')
+        if(res.ok){
+          s.stats.correct++
+          s.mon.hp-=10
+          playEvents([{t:'hit',dmg:10}])
+        }
+        progress()
+        result()
+        const row=panel.querySelector('.result-box')
+        if(row.querySelector('.next-btn').getBoundingClientRect().bottom>innerHeight)
+          row.scrollIntoView({block:'start'})
+      },
+      onNext(res){
+        if(res.ok&&last())return Realm.exit('create')
+        if(res.ok)run.skipQuestion()
+        draw()
+      }
+    })
+    progress()
+    window.scrollTo(0,0)
+  }
+  window.refreshTrial=unit=>{
+    for(const [i,item] of unit.questions.entries()){
+      const q=Store.Q[s.queue[i]]
+      Store.EX[q.exam].name=unit.title
+      q.stem=item.stem;q.choices=item.options
+      q.ex=[...item.steps,...item.feedback.map((v,j)=>'ABCD'[j]+' · '+v),'▸ '+item.ref].join('\n')
+    }
+    const q=Store.Q[s.queue[s.qi]]
+    panel.querySelector('.qmeta .tag').textContent=unit.title
+    panel.querySelector('.qtext').innerHTML=U.md(q.stem)
+    panel.querySelectorAll('.opt span').forEach((el,i)=>el.textContent=q.choices[i])
+    if(answer){
+      panel.querySelector('.explain').outerHTML=QV.explainHTML(q)
+      result()
+    }
+    progress()
+  }
+  draw()
 }

@@ -45,6 +45,8 @@ const Links=(()=>{
    const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))
    return 'l-'+Array.from(hash.slice(0,16),n=>n.toString(16).padStart(2,'0')).join('')
  }
+ function command(k,root=document,refresh){
+ const $=s=>root.isConnected?root.querySelector(s):null
  function msg(code){
    const out=$('#readState')
    if(out)out.textContent=t(code)
@@ -83,7 +85,7 @@ const Links=(()=>{
      const linked=[...index.values()]
      Vault.inspect({...state,linked})
      pending={owner,ticket,candidate,linked,pick}
-     if(source?.handle&&pick===source&&!bad&&candidate.every(p=>state.linked?.some(u=>u.id===p.id)))return command('bind')
+     if(source?.handle&&pick===source&&!bad&&candidate.every(p=>state.linked?.some(u=>u.id===p.id)))return run('bind')
      $('#readState').innerHTML='<p class="gold">'+candidate.length+' '+t('units')+' · '+count+' '+t('questions')+' · '+t('skipped')+' '+bad+'</p><p>'+candidate.slice(0,4).map(p=>esc(p.title)).join(' · ')+'</p>'+btn('bind','bind','primary')
    }catch(e){
      if(ticket!==serial||owner!==state)return
@@ -91,7 +93,7 @@ const Links=(()=>{
      msg(e.code&&Lang[e.code]?e.code:['SecurityError','NotAllowedError'].includes(e.name)?'denied':'missingFile')
    }
  }
- async function command(k){
+ async function run(k){
    if(personal)return
    if(k==='bind'){
      if(!pending||pending.owner!==state||pending.ticket!==serial)return
@@ -100,11 +102,12 @@ const Links=(()=>{
      live=candidate;state.linked=linked;source={name:pick.name,handle:pick.handle||null}
      keep('lastSource',source.name)
      try{await remember(source)}catch{notify('reselect')}
-     await save();go('library');return
+     if(refresh&&!state.units.length)Adventure.mark(1)
+     await save();return refresh?refresh():go('library')
    }
    if(k==='unlink'){
      try{await remember(null)}catch{if(db)return msg('denied')}
-     keep('lastSource','');source=null;forgetLive();render();return
+     keep('lastSource','');source=null;forgetLive();return refresh?refresh():render()
    }
    if(k==='reconnect')return readAll(source)
    const dir=k==='dir'
@@ -124,6 +127,8 @@ const Links=(()=>{
    }catch(e){
      if(e.name!=='AbortError'){msg('denied');if(e.name==='SecurityError')fallback()}
    }
+ }
+ return run(k)
  }
  function missing(quick=false){
    if(personal)return []
@@ -145,5 +150,5 @@ const Links=(()=>{
    return '<section role="alert">'+title(quick?'start':'adventure')+'<p>'+t('offlineUnit')+'</p><small>'+esc(names)+'</small>'+row(btn('relink:'+kind,'relink'),btn('discard:'+kind,'discard'))+'</section>'
  }
  function needsFile(){return missing().length>0}
- return {init,list,actions,command,forgetLive,needsFile,missing,recovery}
+ return {init,list,actions,command,offline:()=>!personal&&!live.length&&!!(source||read("lastSource")||needsFile()||missing(true).length),forgetLive,needsFile,missing,recovery}
 })()

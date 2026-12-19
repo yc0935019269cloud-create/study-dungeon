@@ -4,7 +4,7 @@
 (() => {
   const ITEMS = [
     ['aiMini', 'AI 助教'],
-    ['libraryMini','素材與存檔'],
+    ['libraryMini','教材'],
 
     ['calcMini', '科學計算機'],
     ['padMini', '計算紙'],
@@ -52,8 +52,8 @@
       const g = document.createElement('button'); g.className = 'px-btn small'; g.id = 'setMini'; g.textContent = '⚙'; g.title = '設定與存檔';
       g.onclick = () => { if (window.CUR) window.CUR.save(); window.CUR = null; App.go('settings'); }; res.appendChild(g);
     }
-    const manage=U.h('<button class="px-btn small" id="libraryMini" title="素材與存檔">📚</button>')
-    manage.onclick=()=>Realm.exit('camp')
+    const manage=U.h('<button class="px-btn small" id="libraryMini" title="教材">📚</button>')
+    manage.onclick=()=>Realm.exit('library')
     res.appendChild(manage)
     btn = U.h('<button class="px-btn small" id="toolBtn" aria-label="多功能">☰</button>');
     menu = U.h('<div id="toolMenu" class="panel" hidden></div>');

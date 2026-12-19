@@ -161,6 +161,7 @@ const Screens = (() => {
       if (!(await U.confirm('覆蓋遠征', '目前有一場未完成的遠征，開始新遠征會放棄它（不結算）。確定嗎？'))) return;
     }
     const r = Run.create(cfg, ids);
+    parent.Adventure.mark(4);
     r.save();
     App.go('run', r);
   }
@@ -268,7 +269,7 @@ const Screens = (() => {
   const TOD = [['auto', '🕒 自動'], ['morning', '🌅 早晨'], ['day', '☀ 白天'], ['dusk', '🌇 黃昏'], ['night', '🌙 夜晚']];
   function starterModal() {
     let pick = 'cat';
-    const m = U.modal({ title: '選擇你的第一隻夥伴', closable: false, body: `<p class="center dim">牠會陪你一起闖地牢、一起刷題。其他夥伴之後也能在寵物小屋解鎖。</p>
+    const m = U.modal({ title: '選擇你的第一隻夥伴', contained: true, closable: false, body: `<p class="center dim">牠會陪你一起闖地牢、一起刷題。其他夥伴之後也能在寵物小屋解鎖。</p>
       <div class="grid g3" id="stp">${petOrder(C.PETS.filter(p => p.starter)).map(p => `<div class="panel dark pet-pick ${p.id === pick ? 'sel' : ''} ${p.special ? 'pet-special' : ''}" data-id="${p.id}">
         ${p.special ? '<span class="pet-special-tag">💝 特別款</span>' : ''}<div class="pet-stage">${SP.pet(p.id, 124, 'anim-float')}</div><b class="gold-t">${p.special ? U.esc(p.name) + '・' : ''}${p.kind}</b>${p.story ? `<p class="small-t pet-story">${U.esc(p.story)}</p>` : ''}<p class="small-t">${p.desc(1)}</p></div>`).join('')}</div>
       <div class="row mt" style="justify-content:center">幫牠取名字：<input class="px-in" id="stn" maxlength="8" value="咪咪"><select class="px-in" id="starterLang" translate="no" aria-label="Language"><option value="0">ZH</option><option value="1">EN</option><option value="2">JA</option></select></div>`,
@@ -279,6 +280,8 @@ const Screens = (() => {
         setTimeout(() => { if (U.$('#camp')) newsModal(); }, 500);   // 這個視窗關掉後再看更新公告（hub 裡那次會因視窗還開著而略過）
       } }] });
     const choose=U.$('#starterLang',m.el)
+    m.el.classList.add('starter-dialog')
+    m.el.querySelector('.modal-header').append(choose)
     choose.value=parent.Adventure.language
     choose.onchange=()=>{Realm.exit('language',choose.value);const menu=U.$('#language');if(menu)menu.value=choose.value}
     U.$$('.pet-pick', m.el).forEach(el => el.onclick = () => {
@@ -360,7 +363,7 @@ const Screens = (() => {
   }
   function hub() {
     clearInterval(campTimer);
-    const p = P(), run = Store.loadRun();
+    const p = P(), run = parent.Adventure.missing ? null : Store.loadRun();
     if (!p.starterPicked) {
       // 第一次進入：選夥伴視窗後面先顯示營地（調暗），不要一片黑
       scr().innerHTML = `<div class="panel camp-wrap starter-bg" aria-hidden="true"><div class="camp tod-${timeOfDay()}" style="--ground:url(${groundURL()})">
@@ -389,8 +392,7 @@ const Screens = (() => {
       run && { id: 'continue', g: 'adv', icon: 45, t: '繼續遠征', d: run.mode === 'abyss' ? `${run.title}・第 ${run.act} 章・${C.DIFFS[run.diff || 0].name}` : `${run.title}・第 ${run.floor} 層・剩 ${run.queue.length - run.qi} 題`, cls: 'gold' },
       { id: 'abyss', g: 'adv', icon: 110, t: '深淵遠征', d: `三章長冒險・已解鎖 ${C.DIFFS[p.abyss.maxDiff].name}`, cls: 'purple' },
       { id: 'learn', g: 'study', icon: 66, t: '學習模式', d: LEARN_UI.tileDesc(), cls: 'blue' },
-      { id: 'import', g: 'tool', icon: 89, t: '導入素材', d: IMP.tileDesc(), cls: 'green' },
-      { id: 'prompts', g: 'tool', icon: 'question', t: 'AI 提示詞', d: '生成單元、題庫和詳解' },
+      { id: 'library', g: 'tool', icon: 89, t: '教材', d: IMP.tileDesc(), cls: 'green' },
       { id: 'map', g: 'adv', icon: 57, t: '冒險地圖', d: '依科目與題本挑戰各區域地牢' },
       { id: 'free', g: 'adv', icon: 105, t: '自由遠征', d: '自選科目、題本與題數' },
 
@@ -414,13 +416,23 @@ const Screens = (() => {
     if (tod === 'night') for (let i = 0; i < 24; i++) stars += `<i class="star" style="left:${U.rnd(0, 100)}%;top:${U.rnd(0, 55)}%;animation-delay:-${U.rnd(0, 30) / 10}s"></i>`;
     const lastL = LEARN_UI.lastInfo && LEARN_UI.lastInfo();
     const folded = !!Store.settings.campFolded;
-    const quick = `<div class="quick-row">
+    const host=parent.Adventure, guide=host.guide(), word=host.label;
+    const hint=host.offline?'<div id="relinkHint" class="row" translate="no">'+word('mConnect')+' <button id="relinkNow" class="px-btn small">'+word('mRelink')+'</button><button id="later" class="px-btn small">'+word('mLater')+'</button></div>':'';
+    const guideAction=!QB.questions.length?'import':!(guide&2)&&LEARN.packs.length?'learn':'free';
+    const intro=host.offerThree();
+    const quick = intro?`<div class="quick-row m-guide try-row">
+      <button class="px-btn gold" id="sample">${SP.icon(105,28)}<span>先玩三題</span></button>
+      <button class="px-btn blue" data-quick="import">${SP.icon(66,28)}<span>用自己的題</span></button>
+      <button class="px-btn small" id="skipGuide">略過</button></div>`:guide!==null?`<div class="quick-row m-guide" translate="no">
+      <button class="px-btn blue qr-main" data-quick="${guideAction}"><span>▶</span><span class="qr-txt"><b>${word(guideAction==='import'?'mFirst':guideAction==='learn'?'mGo':'mThree')}</b>
+      <small>${['mOne','mTwo','mThree'].map((k,i)=>((guide&(1<<i))?'✓':'①②③'[i])+' '+word(k)).join('　')}</small></span></button>
+      ${!QB.questions.length?'<button class="px-btn" id="sample">'+word('mTry')+'</button>':''}<button class="px-btn" id="skipGuide">${word('mSkip')}</button></div>`:`<div class="quick-row">
         ${lastL ? `<button class="px-btn gold qr-main" data-quick="resume"><span>▶</span><span class="qr-txt"><b>繼續上次的課</b><small>${U.esc(lastL.pack)}・${U.esc(lastL.lesson)}</small></span></button>`
           : `<button class="px-btn blue qr-main" data-quick="learn"><span>▶</span><span class="qr-txt"><b>開始學習</b><small>${U.esc(LEARN_UI.tileDesc())}</small></span></button>`}
         ${run ? '<button class="px-btn" data-quick="continue">⚔ 繼續遠征</button>' : ''}
         <button class="px-btn" data-quick="bank">📚 題庫</button>
       </div>`;
-    scr().innerHTML = `${quick}<div class="panel camp-wrap ${folded ? 'folded' : ''}">
+    scr().innerHTML = `${hint}${quick}<div class="panel camp-wrap ${folded ? 'folded' : ''}">
         <div class="camp-head"><h2 style="margin:0">冒險者營地</h2><span class="small-t dim camp-hint">點點看夥伴、勇者、篝火、信箱、花盆和池塘吧！${(Store.settings.campTime || 'auto') === 'auto' ? '（時段：依現在時間）' : ''}</span><span class="grow"></span><button class="px-btn small" id="decorEdit">🛠 布置營地</button><button class="px-btn small" id="decorScene">🖼 場景</button><button class="px-btn small" id="decorShop">🛍 商店</button><button class="px-btn small" id="campFold" aria-expanded="${!folded}">${folded ? '▸ 展開營地' : '▾ 收起營地'}</button></div>
         <div class="camp tod-${tod}${dsc ? ' scene-img' : ''}" id="camp" data-night="${dsc ? (dsc.tod ? 'tod' : dsc.night) : 'orig'}" style="--ground:url(${groundURL()})">
           ${dsc ? `<div class="scene-bg${dsc.fx ? ' drift' : ''}" style="background-image:url('${U.esc(dsc.file)}')"></div>${DECOR.sceneFx ? DECOR.sceneFx(dsc) : ''}` : ''}
@@ -456,6 +468,10 @@ const Screens = (() => {
       <div class="menu-groups">${MENU_GROUPS.map(([g, name]) => { const ts = tiles.filter(t => t.g === g); return ts.length ? `<section class="menu-sec"><h3 class="menu-sec-h">${name}</h3>
         <div class="menu-grid">${ts.map(t => `<button class="px-btn menu-tile ${t.cls || ''}" data-go="${t.id}"${t.url ? ` data-url="${U.esc(t.url)}"` : ''}>${SP.icon(t.icon, 48)}<span><b>${t.t}</b><small>${t.d}</small></span></button>`).join('')}</div></section>` : ''; }).join('')}</div>
     </div>`;
+    U.$('#sample')?.addEventListener('click',()=>Realm.exit(intro?'trial':'sample'));
+    U.$('#skipGuide')?.addEventListener('click',()=>{host.mark('skip');hub()});
+    U.$('#relinkNow')?.addEventListener('click',()=>Realm.exit('reconnect'));
+    U.$('#later')?.addEventListener('click',()=>U.$('#relinkHint').remove());
     U.$$('[data-go]').forEach(b => b.onclick = () => {
       SFX.play('click');
 
@@ -1342,7 +1358,7 @@ const Screens = (() => {
     const st = Store.settings;
     scr().innerHTML = `<div class="panel" style="max-width:720px;margin:0 auto"><h2>設定與存檔</h2>
       <div class="panel dark mb">
-        <div>目前版本　${Realm.classic?'原版戰鬥':'共用核心 3.3.0'}</div>
+        <div>目前版本　${Realm.classic?'原版戰鬥':'共用核心 3.4.0'}</div>
         <p class="small-t dim">切換後會重新載入，沿用這台裝置的進度。建議先匯出存檔。</p>
         <a id="switchCore" href="#" class="px-btn small">${Realm.classic?'使用筆擊戰鬥':'切回原版戰鬥'}</a>
       </div>
@@ -1356,17 +1372,17 @@ const Screens = (() => {
       <hr class="px"><h3>音量</h3><div id="volbox"></div>
       <hr class="px"><h3 id="musicbox">背景音樂 <button class="px-btn small" id="ytSettings">YouTube</button></h3><div id="musicset"></div>
       <hr class="px">
-      <h3>存檔</h3><p class="dim small-t">進度自動存在這台電腦的瀏覽器中。換電腦或清除瀏覽資料前，請先匯出備份。連結的教材請另存原檔。</p>
-      <div class="row"><button class="px-btn blue" id="ex">匯出存檔</button><label class="px-btn">匯入存檔<input type="file" id="im" accept=".json" hidden></label><button class="px-btn red" id="rs">重置全部進度</button></div>
-      <hr class="px"><h3>素材與存檔</h3><div id="cloudBox" class="row">
-      <button class="px-btn" id="manage">連結教材與備份救援</button>
-      <button class="px-btn" id="quickStyle">練習造型</button>
-      <button class="px-btn" id="demoMini">${parent.Adventure.demo?'離開試玩':'隨機試玩'}</button></div>
       <hr class="px"><h3>AI 助教</h3><div id="aiOptions"></div>
 
       <hr class="px"><h3>操作說明</h3>
       <p class="small-t">・選擇題可用鍵盤 <span class="kbd">A</span>–<span class="kbd">J</span> 或 <span class="kbd">1</span>–<span class="kbd">5</span> 作答，<span class="kbd">Enter</span> 確認/繼續。<br>・答對＝攻擊怪物，連續答對有連擊加成；答錯＝怪物反擊。多選題部分正確會造成擦傷並承受一半反擊。<br>・每清除 3 層可從天賦或遺物中擇一強化；擊敗怪物後可選擇事件、篝火、行商、寶箱等岔路。<br>・結算獲得魂晶，可在「永久強化」「遺物圖鑑」「寵物小屋」使用。</p>
-      <p>美術與配樂來源見專案 NOTICE。</p></div>`;
+      <p>美術與配樂來源見專案 NOTICE。</p>
+      <details class="mt"><summary>進階</summary><div class="row mt">
+      <button class="px-btn" id="quickStyle">舊版快速練習</button><button class="px-btn red" id="rs">重置全部進度</button>
+      <button class="px-btn" id="demoMini">${parent.Adventure.demo?'離開試玩':'試玩範例'}</button></div></details>
+      <hr class="px"><h3>備份</h3><p class="dim small-t">教材與進度只存在這個瀏覽器，換裝置前先下載備份。</p>
+      <div class="row"><button class="px-btn blue" id="ex">下載備份</button><label class="px-btn">還原備份<input type="file" id="im" accept=".json" hidden></label>
+      <button class="px-btn" id="checkpoint">下載還原前備份</button></div></div>`;
     U.$('#s1').onchange = e => { st.autoExplain = e.target.checked; Store.saveSettings(); };
     U.$('#s2').onchange = e => { st.confirmSingle = e.target.checked; Store.saveSettings(); };
     U.$('#sPfx').onchange = e => { st.pfx = e.target.checked; Store.saveSettings(); };
@@ -1378,16 +1394,16 @@ const Screens = (() => {
     musicSettings(U.$('#musicset'));
     U.$('#switchCore').onclick=e=>{e.preventDefault();Realm.exit('variant',Realm.classic?'ink':'classic')}
     U.$('#ytSettings').onclick=()=>Realm.exit('music')
-    U.$('#manage').onclick=()=>Realm.exit('camp')
-    U.$('#quickStyle').onclick=()=>Realm.exit('style')
+    U.$('#checkpoint').onclick=()=>Realm.exit('checkpoint')
+    U.$('#quickStyle').onclick=()=>Realm.exit('camp')
     U.$('#demoMini').onclick=()=>Realm.exit('demo')
     U.$('#ex').onclick=()=>Realm.exit('backup')
-    U.$('#im').onchange=e=>{const file=e.target.files[0];if(file)Realm.exit('restore',file)}
+    U.$('#im').onchange=e=>{const file=e.target.files[0];e.target.value='';if(file)Realm.exit('restore',file)}
     U.$('#rs').onclick=async()=>{
       if(await U.confirm('重置全部進度','這會清除所有養成、遠征與作答紀錄，保留教材並自動備份。確定嗎？'))Realm.exit('reset')
     }
     AI.settings(U.$('#aiOptions'))
-    if(parent.Adventure.demo)for(const id of ['ex','im','rs'])U.$('#'+id).disabled=true
+    if(parent.Adventure.demo)for(const id of ['ex','im','rs','checkpoint'])U.$('#'+id).disabled=true
 
 
 
