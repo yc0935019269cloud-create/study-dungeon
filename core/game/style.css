@@ -1125,6 +1125,19 @@ details.ltree.d0 > summary .ltree-n { color: var(--gold); font-size: 18px; }
 .lp-iwrap { border: 4px solid var(--line); background: #fff; margin-top: 8px; }
 .lp-iframe { display: block; width: 100%; border: 0; background: #fbf7ec; }
 .lp-iframe.big { height: 76vh; }
+[data-controls][hidden] { display: none; }
+.lp-preview { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 18px; background: #251e35; color: #fff5de; line-height: 1.5; }
+.lp-preview-icon { display: grid; place-items: center; width: 44px; height: 44px; border: 2px solid #9e86c7; background: #423357; color: #ffdb7c; font-size: 24px; }
+.lp-preview-copy b { color: #ffdb7c; }
+.lp-preview-copy p { margin: 2px 0 0; font-size: 15px; color: #e5dff1; }
+.lp-preview label { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; cursor: pointer; font-size: 15px; }
+.lp-preview label[hidden] { display: none; }
+.lp-preview input { flex: none; width: 18px; height: 18px; accent-color: #ffce63; }
+.lp-preview [data-run-page] { min-height: 44px; min-width: 88px; }
+@media(max-width:540px){
+  .lp-preview { grid-template-columns:auto 1fr; padding:12px; gap:10px; }
+  .lp-preview [data-run-page] { grid-column:1 / -1; width:100%; }
+}
 .modal.wide { width: min(1100px, 96vw); max-width: 96vw; }
 /* 導入素材 */
 .imp-drop { border: 4px dashed var(--hi); padding: 18px; margin-top: 10px; background: rgba(0,0,0,.15); }
@@ -1411,6 +1424,9 @@ html.read-light .lp-body .md-table-scroll th, html.read-light .lp-body .md-table
 .gl-parts { display: grid; gap: 4px; margin: 6px 0; }
 .gl-part { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: start; }
 .gl-w { font-family: Georgia, "Times New Roman", serif; font-weight: 700; color: var(--bg); background: var(--gold); padding: 0 6px; border-radius: 3px; white-space: nowrap; }
+.gl-pop { overflow-wrap: anywhere; }
+.gl-pop .gl-part { grid-template-columns: minmax(0,auto) minmax(0,1fr); }
+.gl-pop .gl-w { white-space: normal; }
 .gl-note { margin-top: 6px; }
 .gl-rel { margin-top: 6px; color: var(--dim); font-size: 13px; }
 .st-years-top{display:block;margin:0 0 10px;padding:8px 10px;background:rgba(255,255,255,.04);border-left:3px solid var(--gold,#f2c14e);border-radius:4px}
@@ -1859,6 +1875,7 @@ html:lang(en) .row > * { min-width: 0; }
 #toolMenu select {max-width:8em}
 #toolMenu .tm-row{cursor:pointer}
 #screen .qtext,.md,.aip-list{overflow-wrap:anywhere}
+.t-interactive .md table,.t-diagram .md table{overflow-wrap:normal}
 .aip .aip-in button{min-width:0}
 #aiPanel .aip-list{white-space:normal}
 .ai-bub .ai-plain{white-space:pre-wrap;overflow-wrap:anywhere}

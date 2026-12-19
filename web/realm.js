@@ -133,8 +133,42 @@ const Realm=(()=>{
     }
     const url=c.toDataURL();cache.set(id,url);return url
   }
-  function teachingSteps(u,l){
+  // Only host-created demos may skip the gate. No field from imported JSON is trusted.
+  const interactivePages=new WeakMap()
+  const preference='dng2.lessonExecution.v1'
+  function execution(){
+    try{
+      const saved=JSON.parse(localStorage.getItem(preference))
+      if(saved?.enabled===true&&Array.isArray(saved.pages))
+        return {enabled:true,pages:saved.pages.filter(k=>typeof k==='string'&&/^[0-9a-f]{64}$/.test(k)).slice(-256)}
+    }catch{}
+    return {enabled:false,pages:[]}
+  }
+  function setExecution(enabled,key){
+    try{
+      if(!enabled)localStorage.removeItem(preference)
+      else {
+        const pages=execution().pages.filter(id=>id!==key)
+        if(key)pages.push(key)
+        localStorage.setItem(preference,JSON.stringify({enabled:true,pages:pages.slice(-256)}))
+      }
+      return true
+    }catch{return false}
+  }
+  async function pageKey(step){
+    const scope=interactivePages.get(step)
+    if(!scope||!window.crypto?.subtle)return null
+    try{
+      const bytes=new TextEncoder().encode(JSON.stringify([scope,step]))
+      const hash=await crypto.subtle.digest('SHA-256',bytes)
+      return Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')
+    }catch{return null}
+  }
+  function teachingSteps(u,l,index){
     const pages=(l.pages||[]).map(s=>page(u,s))
+    pages.forEach((s,i)=>{
+      if(s.type==='interactive'&&s.html)interactivePages.set(s,[u.id,index,l.goal,i])
+    })
     const example={type:'example',title:'範例',problem:l.example[0],steps:l.example.slice(1)}
     // A full concept lesson demonstrates the method before its first exercise.
     if(pages.length===2&&pages[0].type==='interactive'&&pages[1].type==='trial')
@@ -143,15 +177,15 @@ const Realm=(()=>{
   }
   window.LEARN={packs:units.filter(u=>u.lessons.length).map(u=>({
     id:u.id,subject:'s-'+u.id,title:u.title,banks:['e-'+u.id],path:[u.title],level:2,
-    lessons:u.lessons.map((l,i)=>({id:'l'+(i+1),title:l.goal,goals:[l.goal],steps:[
+    lessons:u.lessons.map((l,i)=>({id:'l'+(i+1),title:l.goal,goals:[l.goal],glossary:l.glossary,steps:[
       {type:'intro',title:l.goal,body:l.intuition},
       {type:'card',title:l.goal,body:l.principle,tip:l.trap},
-      ...teachingSteps(u,l),
+      ...teachingSteps(u,l,i),
       {type:'practice',qids:[u.id+'/'+l.check]},
       {type:'recap',points:[l.principle,l.trap],flash:[{id:u.id+'-review-'+(i+1),front:l.goal,back:l.principle}]}
     ]}))
   }))}
-  return {classic,media,tile,exit,storage,review,bindPaper,releasePaper,answerPaper,refresh}
+  return {classic,media,tile,execution,setExecution,pageKey,official:host.demo,exit,storage,review,bindPaper,releasePaper,answerPaper,refresh}
 })()
 window.dungeonAudio=(kind,v)=>kind==='music'?BGM.hold(v===0):VOL.set(kind,v)
 const IMP={load:async()=>{},tileDesc:()=>'新增、管理你的教材',screen:()=>Realm.exit('import')}

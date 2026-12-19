@@ -1,5 +1,18 @@
 // Traditional Chinese source -> English, Japanese. Display only.
 const GameText=Object.freeze({
+"執行":["Run","実行"],
+"3D 互動":["3D activity","3D 体験"],
+"互動網頁":["Interactive page","操作ページ"],
+"按執行，在沙盒中開啟。":["Select Run to open in a sandbox.","実行するとサンドボックスで開きます。"],
+"下次在這台裝置自動執行這頁":["Auto-run this page next time on this device","次回からこの端末でこのページを自動実行"],
+"自動執行記住的互動頁":["Auto-run remembered pages","記憶したページを自動実行"],
+"只記在這台裝置。關閉會清除記錄。":["Saved on this device only. Turn off to forget pages.","この端末のみ。オフにすると記憶したページを消去します。"],
+"這次執行，不記住設定。":["Running once. Settings could not be saved.","今回は実行します。設定を保存できませんでした。"],
+"無法儲存設定。":["Could not save settings.","設定を保存できませんでした。"],
+"看圖":["View diagram","図を見る"],
+"放大":["Enlarge","拡大"],
+"任務":["Task","課題"],
+"請先安裝這個語言的本機語音":["Install a local voice for this language first.","この言語の端末内音声をインストールしてください。"],
 "停靠":["Dock","固定"],
 "還原預設位置與大小":["Restore default size and position","位置とサイズを初期状態に戻す"],
 "＋ 新增教材":["＋ Add materials","＋ 教材を追加"],

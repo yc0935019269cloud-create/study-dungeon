@@ -1358,12 +1358,14 @@ const Screens = (() => {
     const st = Store.settings;
     scr().innerHTML = `<div class="panel" style="max-width:720px;margin:0 auto"><h2>設定與存檔</h2>
       <div class="panel dark mb">
-        <div>目前版本　${Realm.classic?'原版戰鬥':'共用核心 3.5.0'}</div>
+        <div>目前版本　${Realm.classic?'原版戰鬥':'共用核心 3.6.0'}</div>
         <p class="small-t dim">切換後會重新載入，沿用這台裝置的進度。建議先匯出存檔。</p>
         <a id="switchCore" href="#" class="px-btn small">${Realm.classic?'使用筆擊戰鬥':'切回原版戰鬥'}</a>
       </div>
       <label class="row"><input type="checkbox" id="s1" ${st.autoExplain ? 'checked' : ''}> 答對後也自動展開詳解</label>
       <label class="row mt"><input type="checkbox" id="s2" ${st.confirmSingle ? 'checked' : ''}> 單選題需按「確認作答」才送出（避免誤觸）</label>
+      <label class="row mt"><input type="checkbox" id="autoInteractive"> 自動執行記住的互動頁</label>
+      <p class="dim small-t">只記在這台裝置。關閉會清除記錄。</p>
       <label class="row mt"><input type="checkbox" id="sPfx" ${st.pfx !== false ? 'checked' : ''}> 像素特效</label>
       <div class="row mt" style="align-items:center;gap:10px;flex-wrap:wrap">學習圖解的標記圓圈大小
         <input type="range" id="sPin" min="8" max="26" step="1" value="${st.pinSize || 18}" style="flex:1;min-width:140px">
@@ -1390,6 +1392,14 @@ const Screens = (() => {
     const setPin = v => { st.pinSize = v; pinIn.value = v; pinDemo.style.setProperty('--pin', v + 'px'); document.documentElement.style.setProperty('--pin-base', v + 'px'); Store.saveSettings(); };
     pinIn.oninput = e => setPin(+e.target.value);
     U.$('#sPinReset').onclick = () => { setPin(18); SFX.play('click'); };
+    const auto=U.$('#autoInteractive')
+    auto.checked=Realm.execution().enabled
+    auto.onchange=()=>{
+      if(!Realm.setExecution(auto.checked)){
+        auto.checked=Realm.execution().enabled
+        U.toast('無法儲存設定。')
+      }
+    }
     U.$('#volbox').appendChild(volumeControls());
     musicSettings(U.$('#musicset'));
     U.$('#switchCore').onclick=e=>{e.preventDefault();Realm.exit('variant',Realm.classic?'ink':'classic')}
