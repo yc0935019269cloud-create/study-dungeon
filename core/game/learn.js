@@ -73,7 +73,7 @@ const LEARN_UI = (() => {
   }
   function glossStar(entry, el) {
     const norm = s => String(s || '').normalize('NFKC').toLowerCase().replace(/[\s\-‐–—'’·・.,，、()（）]/g, '');
-    const names = new Set([entry.zh, entry.en, ...(entry.match || [])].map(norm));
+    const names = new Set([entry.zh, entry.en, ...(entry.match || [])].map(norm).filter(Boolean));
     const matches = pt => { const parts = String(pt.name).match(/^([^A-Za-z]*)(.*)$/); return parts && (names.has(norm(parts[1])) || names.has(norm(parts[2]))); };
     const host = el.closest('[data-diagram-context]');
     let candidates = [];
@@ -752,6 +752,7 @@ const LEARN_UI = (() => {
       <div class="lp-foot">${petBox()}<span class="grow"></span><button class="px-btn lp-prev" id="lpPrev" hidden title="回上一頁（看過的頁面可以點上方色條直接跳）" aria-label="上一頁"><span class="lp-prev-ic">‹</span><span class="lp-prev-tx">上一頁</span></button><span class="lp-keyhint">Enter ↵ 繼續</span><button class="px-btn gold big" id="lpNext" disabled>繼續 ▶</button></div></div>`;
     U.$('#lpExit').onclick = () => { SFX.play('click'); cleanup(); save(); packView(p); };
     cur = { p, l, st, el: U.$('#lpBody'), boss: null, done: false, shown: 0 };
+    cur.el.dataset.glossary=JSON.stringify([p.id,l.id]);
     const next = U.$('#lpNext');
     keyH = e => {
       if (document.querySelector('.modal-bg') || !document.body.contains(next)) return;
@@ -1384,6 +1385,7 @@ const LEARN_UI = (() => {
     };
   }
 
+  const lessonText=text=>U.md(text||'',{lesson:true})
   function renderDiagram(body, head, s, pinKey, cb) {
     D.pins = D.pins || {};
     const ov = D.pins[pinKey] || {};
@@ -1392,9 +1394,9 @@ const LEARN_UI = (() => {
     const pointStar = pt => p && l ? starButton(termRef(p, l, s, pt)) : '';
     const mode = s.mode || 'both';
     const unplaced = pts.map((pt, i) => (pt.x == null || pt.y == null || isNaN(pt.x) || isNaN(pt.y)) ? i : -1).filter(i => i >= 0);
-    body.innerHTML = head + `<h3>${U.esc(s.title || '看圖認識')}</h3>${s.body ? md(s.body) : ''}
+    body.innerHTML = head + `<h3>${U.esc(s.title || '看圖認識')}</h3>${s.body ? lessonText(s.body) : ''}
       <div class="dg"><div class="dg-wrap" id="dgWrap"><img src="${U.esc(U.img(s.img))}" alt="">${pts.map((pt, i) => `<button class="dg-pin" data-i="${i}" style="left:${pt.x}%;top:${pt.y}%">${i + 1}</button>`).join('')}</div>
-      <div class="dg-side" id="dgSide"></div></div>${s.source ? `<div class="lp-src">圖片來源：${inl(s.source)}</div>` : ''}`;
+      <div class="dg-side" id="dgSide"></div></div>${s.source ? `<div class="lp-src">圖片來源：${lessonText(s.source).replace(/^<div class="md"><p>([\s\S]*)<\/p><\/div>$/, '$1')}</div>` : ''}`;
     const side = U.$('#dgSide', body), pins = U.$$('.dg-pin', body), wrap = U.$('#dgWrap', body);
     /* 標記點太靠近時（手機版圖片只有 300px 寬）：縮小圓點並把重疊的點稍微推開，只改畫面位置、不改資料 */
     const spread = () => {
@@ -1647,8 +1649,63 @@ const LEARN_UI = (() => {
     const u=new SpeechSynthesisUtterance(text);u.voice=voice;u.lang=voice.lang;
     synth.cancel();synth.speak(u)
   }
-  // 互動頁只接受資料，不執行匯入檔的程式或樣式。
+  // 只有主程式建立的示範或本機核准的同一頁可自動載入沙盒。
   function renderInteractive(body,head,s){
+    if(typeof s.html==='string'){
+      body.innerHTML=head+'<h3>'+U.esc(s.title)+'</h3>'+lessonText(s.body)+
+        '<div class="lp-keys"><b>🎯 任務</b>'+lessonText(s.task)+'</div>'+
+        '<div class="lp-iwrap"></div><div class="row" data-controls hidden style="justify-content:flex-end">'+
+        '<button class="px-btn small" data-enlarge>⛶ 放大</button><button class="px-btn small" data-reset>↻ 重新開始</button></div>'
+      function mount(target,big=false){
+        const frame=document.createElement('iframe')
+        frame.className='lp-iframe'+(big?' big':'')
+        frame.title=s.title
+        frame.sandbox='allow-scripts'
+        frame.referrerPolicy='no-referrer'
+        frame.allow="camera 'none'; microphone 'none'; geolocation 'none'; clipboard-read 'none'; clipboard-write 'none'; display-capture 'none'"
+        if(!big)frame.style.height=U.clamp(Number(s.height)||440,200,900)+'px'
+        frame.src=/\bTHREE\b/.test(s.html)?'core/game/interactive-3d.html':'core/game/interactive.html'
+        frame.addEventListener('load',()=>frame.contentWindow?.postMessage(s.html,'*'),{once:true})
+        target.replaceChildren(frame)
+      }
+      const slot=body.querySelector('.lp-iwrap'), controls=body.querySelector('[data-controls]')
+      let started=false
+      function run(){
+        if(!slot.isConnected||started)return
+        started=true
+        controls.hidden=false
+        mount(slot)
+      }
+      body.querySelector('[data-reset]').onclick=()=>{if(started)mount(slot)}
+      body.querySelector('[data-enlarge]').onclick=()=>{
+        if(!started)return
+        const m=U.modal({title:U.esc(s.title)})
+        m.el.classList.add('wide')
+        mount(m.body,true)
+      }
+      if(Realm.official){run();return}
+      const three=/\bTHREE\b/.test(s.html)
+      slot.innerHTML='<div class="lp-preview" data-noswipe><div class="lp-preview-icon" aria-hidden="true">'+
+        (three?'◇':'▶')+'</div><div class="lp-preview-copy"><b>'+(three?'3D 互動':'互動網頁')+
+        '</b><p>按執行，在沙盒中開啟。</p></div><button class="px-btn gold" data-run-page>執行</button>'+
+        '<label><input type="checkbox" data-remember-page> 下次在這台裝置自動執行這頁</label></div>'
+      const remember=slot.querySelector('[data-remember-page]')
+      const key=Realm.pageKey(s)
+      key.then(id=>{
+        if(!slot.isConnected||started)return
+        if(!id){remember.parentElement.hidden=true;return}
+        const saved=Realm.execution()
+        if(saved.enabled&&saved.pages.includes(id))run()
+        else remember.checked=saved.enabled
+      })
+      slot.querySelector('[data-run-page]').onclick=async()=>{
+        const consent=remember.checked, id=await key
+        if(!slot.isConnected||started)return
+        if(consent&&(!id||!Realm.setExecution(true,id)))U.toast('這次執行，不記住設定。')
+        run()
+      }
+      return
+    }
     body.innerHTML=head+'<h3>'+U.esc(s.title)+'</h3>'+md(s.body)+md(s.task)+
       '<div class="row">'+s.states.map(x=>'<button class="px-btn" data-state>'+U.esc(x.label)+'</button>').join('')+'</div><output aria-live="polite"></output>'
     const buttons=U.$$('[data-state]',body)
@@ -1871,6 +1928,7 @@ const LEARN_UI = (() => {
       U.$('#lpCnt').textContent = `${i + 1} / ${ids.length}`;
       U.$('#rvBar').style.width = U.pct(i, ids.length) + '%';
       const body = U.$('#lpBody'); body._key = null;
+      body.dataset.glossary=JSON.stringify([p.id,l?.id]);
       next.disabled = true;
       const from = `<div class="dim small-t">${C.SUBJECTS[p.subject].name}・${U.esc(p.title)}・${U.esc(l ? l.title : '')}　<span class="tag">第 ${D.rev[id].box} 盒</span></div>`;
       const early = D.rev[id].due > Date.now(); // 提前複習：答對不升盒，答錯照樣回第 1 盒
@@ -1957,7 +2015,10 @@ const LEARN_UI = (() => {
     return ((s.exam || []).length ? `<div class="lp-exam"><b>🎯 考試重點</b><ul>${s.exam.map(k => `<li>${inl(dropLead(k, '考法'))}</li>`).join('')}</ul></div>` : '') +
       (s.demo ? `<div class="lp-demo"><b>✏️ 示範</b>${md(dropLead(s.demo, '示範'))}</div>` : '');
   }
-  function noteCard(p, l, s) {
+  function noteCard(p,l,s){
+    return noteContent(p,l,s).replace('<div class="lnote-card"', '<div class="lnote-card" data-glossary="'+U.esc(JSON.stringify([p.id,l.id]))+'"')
+  }
+  function noteContent(p, l, s) {
     return s.type === 'card' ? `<div class="lnote-card"><h4>📘 ${U.esc(s.title)}</h4>${cardBody(s)}${(s.keys || []).length ? `<div class="lp-keys"><ul>${s.keys.map(k => `<li>${inl(k)}</li>`).join('')}</ul></div>` : ''}${examDemoHTML(s)}</div>`
       : s.type === 'diagram' ? `<div class="lnote-card" data-diagram-context="${U.esc(JSON.stringify([p.id, l.id, l.steps.indexOf(s)]))}"><h4>🔍 ${U.esc(s.title || '圖解')}</h4><div class="dg-wrap small"><img src="${U.esc(U.img(s.img))}" alt="">${s.points.map((pt, i) => { const o = ((D.pins || {})[`${p.id}/${l.id}/${l.steps.indexOf(s)}`] || {})[i] || [pt.x, pt.y]; return o[0] == null ? '' : `<span class="dg-pin" style="left:${o[0]}%;top:${o[1]}%">${i + 1}</span>`; }).join('')}</div><ol class="small-t">${s.points.map(pt => `<li><b>${U.esc(pt.name)}</b>${pt.desc ? '：' + inl(pt.desc) : ''}</li>`).join('')}</ol></div>`
       : `<div class="lnote-card"><h4>⭐ 本課重點</h4><ol>${s.points.map(x => `<li>${inl(x)}</li>`).join('')}</ol></div>`;
@@ -1978,7 +2039,7 @@ const LEARN_UI = (() => {
     else if (s.type === 'check') content = `<div class="lnote-card">${checkAnswerHTML(s)}</div>`;
     else if (s.type === 'practice') content = `<div class="lnote-card"><h4>⚔ ${U.esc(ttl)}</h4>${(s.qids || []).map(qlink).join('')}${(s.checks || []).map(c => `<div class="knowledge-page-check">${checkAnswerHTML(c)}</div>`).join('')}${!(s.qids || []).length && !(s.checks || []).length ? '<p class="dim small-t">這一頁的題目是從題庫隨機抽的，到課程裡練習。</p>' : ''}</div>`;
     else content = `<div class="knowledge-page-live" data-page-live="${U.esc(JSON.stringify([p.id, l.id, pi]))}"></div>`;
-    return `<article class="knowledge-card knowledge-page"><div class="row"><span class="tag">${STEP[s.type].ic} ${STEP[s.type].name}頁</span><span class="grow"></span><button type="button" class="px-btn small" data-open-page="${U.esc(JSON.stringify([p.id, l.id, pi]))}">到這一頁 ▶</button>${starButton(r)}</div><p class="dim small-t">${U.esc(p.title)} › ${U.esc(l.title)}・第 ${pi + 1} 頁</p>${content}</article>`;
+    return `<article class="knowledge-card knowledge-page" data-glossary="${U.esc(JSON.stringify([p.id,l.id]))}"><div class="row"><span class="tag">${STEP[s.type].ic} ${STEP[s.type].name}頁</span><span class="grow"></span><button type="button" class="px-btn small" data-open-page="${U.esc(JSON.stringify([p.id, l.id, pi]))}">到這一頁 ▶</button>${starButton(r)}</div><p class="dim small-t">${U.esc(p.title)} › ${U.esc(l.title)}・第 ${pi + 1} 頁</p>${content}</article>`;
   }
   function knowledgeCard(x) {
     if (x.pg) return pageCard(x);
@@ -1988,10 +2049,10 @@ const LEARN_UI = (() => {
     if (s) {
       const pt = s.points[i], pos = ((D.pins || {})[`${p.id}/${l.id}/${l.steps.indexOf(s)}`] || {})[i] || [pt.x, pt.y];
       const placed = pos[0] != null && pos[1] != null && pos.every(v => Number.isFinite(+v));
-      content = `<h4>${U.esc(pt.name)}</h4>${pt.desc ? md(pt.desc) : ''}<p class="dim small-t">${U.esc(s.title || '對應圖解')}・標記 ${i + 1}${placed ? '' : '（尚未設定位置）'}</p><div class="dg-wrap knowledge-image"><img loading="lazy" src="${U.esc(U.img(s.img))}" alt="${U.esc(s.title || pt.name)}">${placed ? `<span class="dg-pin knowledge-pin" style="left:${pos[0]}%;top:${pos[1]}%">${i + 1}</span>` : ''}</div>${s.source ? `<div class="lp-src">圖片來源：${inl(s.source)}</div>` : ''}`;
+      content = `<h4>${U.esc(pt.name)}</h4>${pt.desc ? md(pt.desc) : ''}<p class="dim small-t">${U.esc(s.title || '對應圖解')}・標記 ${i + 1}${placed ? '' : '（尚未設定位置）'}</p><div class="dg-wrap knowledge-image"><img loading="lazy" src="${U.esc(U.img(s.img))}" alt="${U.esc(s.title || pt.name)}">${placed ? `<span class="dg-pin knowledge-pin" style="left:${pos[0]}%;top:${pos[1]}%">${i + 1}</span>` : ''}</div>${s.source ? `<div class="lp-src">圖片來源：${lessonText(s.source).replace(/^<div class="md"><p>([\s\S]*)<\/p><\/div>$/, '$1')}</div>` : ''}`;
     } else if (q) content = QV.previewHTML(q) + QV.explainHTML(q);
     else content = checkAnswerHTML(c);
-    return `<article class="lnote-card knowledge-card" ${s ? `data-diagram-context="${U.esc(JSON.stringify([p.id, l.id, l.steps.indexOf(s)]))}"` : ''}><div class="row"><span class="tag">${r.kind === 'term' ? '解剖名稱' : '題目答案'}</span><span class="grow"></span>${starButton(r)}</div><p class="dim small-t">${U.esc(p.title)} › ${U.esc(l.title)}</p>${content}</article>`;
+    return `<article class="lnote-card knowledge-card" data-glossary="${U.esc(JSON.stringify([p.id,l.id]))}" ${s ? `data-diagram-context="${U.esc(JSON.stringify([p.id, l.id, l.steps.indexOf(s)]))}"` : ''}><div class="row"><span class="tag">${r.kind === 'term' ? '解剖名稱' : '題目答案'}</span><span class="grow"></span>${starButton(r)}</div><p class="dim small-t">${U.esc(p.title)} › ${U.esc(l.title)}</p>${content}</article>`;
   }
   function knowledgeSection(all, kw) {
     const scoped = all.filter(x => noteSubj === 'all' || x.p.subject === noteSubj);
@@ -2126,6 +2187,6 @@ const LEARN_UI = (() => {
     return step ? starButton({ kind: 'page', p: p.id, l: l.id, i: stepIndex, t: stepTitle(step, l) }) : '';
   }
   const curPage = () => cur && cur.st && document.body.contains(cur.el) ? { p: cur.p.id, l: cur.l.id, i: cur.st.i, style: cur.p.style || '' } : null;   // 連載小說朗讀（js/novel-audio.js）用
-  return { curPage, aiStar, aiUnstar, aiFind, pageStar, starredQids, starredTermCount, reindex, screen, tileDesc, lastInfo, exportData, leave: cleanup, renderCheck, sameAns, pageCtx, glossStar, get packs() { return packs; },
+  return { curPage, aiStar, aiUnstar, aiFind, pageStar, starredQids, starredTermCount, reindex, screen, tileDesc, lastInfo, exportData, leave: cleanup, renderCheck, sameAns, pageCtx, glossStar, speakLocal, get packs() { return packs; },
     get lessonPacks() { return packs.map(p => { if (!p.lessons.some(l => l.launch)) return p; let c = NOLAUNCH.get(p); if (!c) NOLAUNCH.set(p, c = Object.assign({}, p, { lessons: p.lessons.filter(l => !l.launch) })); return c; }); } };
 })();

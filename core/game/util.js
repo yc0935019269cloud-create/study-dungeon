@@ -47,7 +47,9 @@ const U = (() => {
   }
   const CALLOUT = { big: '', tip: '💡 記法', warn: '⚠️ 陷阱', why: '🤔 為什麼', exam: '🎯 考試這樣考', note: '📎 補充', key: '📌 一定要記' };
   function md(src, opt = {}) {
-    if(!opt.trusted)return '<div class="md"><p>'+parent.Formula.render(src).replace(/\n/g,'<br>')+'</p></div>';
+    // 教材只開啟已跳脫的迷你排版。公式維持原有的 KaTeX 路徑。
+    const formatted=opt.lesson&&!/[$]|\\[([]/.test(src)&&/\*\*|\n|[{][obgrpy]:/.test(src)
+    if(!formatted&&!opt.trusted)return '<div class="md"><p>'+parent.Formula.render(src).replace(/\n/g,'<br>')+'</p></div>';
     const lines = String(src || '').replace(/\r/g, '').split('\n');
     let out = '', i = 0;
     while (i < lines.length) {
@@ -110,6 +112,7 @@ const U = (() => {
       if (/^\s*(---|\*\*\*)\s*$/.test(l)) { out += '<hr class="px">'; i++; continue; }
       let p = [];
       while (i < lines.length && lines[i].trim() && !/^(#{1,6}\s|\s*\||\s*>|\s*([-*+]|\d+[.)])\s+|\s*```|\s*:::)/.test(lines[i])) { p.push(lines[i]); i++; }
+      if(!p.length)p.push(lines[i++]); // 未成對的區塊記號也要向下讀
       out += `<p>${p.map(inline).join('<br>')}</p>`;
     }
     return `<div class="md">${out}</div>`;

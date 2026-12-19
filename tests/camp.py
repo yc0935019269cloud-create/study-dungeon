@@ -1,12 +1,13 @@
 """Default entry, original learning loop, question bank, settings and opt-in proxy."""
 from pathlib import Path
 import subprocess,json,tempfile
+from silent_edge import SilentEdge
 from playwright.sync_api import sync_playwright
 d=Path(__file__).resolve().parents[1]
 unit=json.loads(subprocess.check_output(['node',str(d/'tests/fixture.cjs')]))
 unit.update(title='Practice',subject='other')
 with sync_playwright() as pl,tempfile.TemporaryDirectory() as td:
- b=pl.chromium.launch(channel='msedge',headless=True,args=['--mute-audio'])
+ b=SilentEdge(pl)
  for w in (390,1280):
   p=b.new_page(viewport={'width':w,'height':850})
   p.set_default_timeout(6800)

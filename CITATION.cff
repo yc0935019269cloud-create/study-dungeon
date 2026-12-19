@@ -4,7 +4,7 @@ type: software
 title: "刷框架（Study Dungeon）"
 authors:
   - name: "蘇白"
-version: "3.5.0"
+version: "3.6.0"
 date-released: 2026-12-19
 repository-code: "https://github.com/yc0935019269cloud-create/study-dungeon"
 url: "https://github.com/yc0935019269cloud-create/study-dungeon"

@@ -1,6 +1,7 @@
 """Offline wizard journey. Use a fresh Edge context for each language and viewport."""
 import json,re,sys,subprocess,copy
 from pathlib import Path
+from silent_edge import SilentEdge
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
 out=root/'local'/'wizard'
@@ -148,7 +149,7 @@ def trip(b,w,h,lang,material=unit,dump=None):
  finally:p.context.close()
 if __name__=='__main__':
  with sync_playwright() as pl:
-  b=pl.chromium.launch(channel='msedge',headless=True,args=['--mute-audio'])
+  b=SilentEdge(pl)
   for w,h in [(1366,768),(390,844)]:
    for lang in range(3):trip(b,w,h,lang)
   b.close()

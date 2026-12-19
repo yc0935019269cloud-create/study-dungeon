@@ -2,6 +2,7 @@ from navigation import action,manager,language
 import sys, tempfile,zipfile
 from pathlib import Path
 from urllib.parse import urlsplit
+from silent_edge import SilentEdge
 from playwright.sync_api import sync_playwright
 d=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(d/'tools'))
@@ -19,7 +20,7 @@ with tempfile.TemporaryDirectory()as t,sync_playwright()as pl:
  assert b"frame-src 'self' https://music.example.invalid;" in sites[app].read('index.html')
  assert b'localhost' not in sites[app].read('index.html')
  assert set(sites[player].namelist())=={'.nojekyll','youtube.js','youtube.html','hosting.js','LICENSE'}
- b=pl.chromium.launch(channel='msedge',headless=True,args=['--mute-audio','--disable-audio-output'])
+ b=SilentEdge(pl)
  p=b.new_page();p.set_default_timeout(6000)
  errors=[];requests=[]
  p.on('pageerror',lambda e:errors.append(str(e)))

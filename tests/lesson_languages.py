@@ -1,6 +1,7 @@
 """Scan lesson text and accessibility labels in each UI language using a neutral fixture."""
 import json,subprocess,re,sys
 from pathlib import Path
+from silent_edge import SilentEdge
 from playwright.sync_api import sync_playwright
 from navigation import action,manager
 root=Path(__file__).resolve().parents[1]
@@ -16,7 +17,7 @@ unit['lessons'][0]['pages'][0]['mode']='both'
 unit['lessons'][0]['pages'][-1]['qids']=[q['id'] for q in unit['questions']]
 labels=set()
 with sync_playwright() as pl:
- b=pl.chromium.launch(channel='msedge',headless=True,args=['--mute-audio','--disable-audio-output'])
+ b=SilentEdge(pl)
  p=b.new_page(viewport={'width':390,'height':850})
  p.set_default_timeout(4500)
  errors=[]

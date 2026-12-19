@@ -1,6 +1,7 @@
 from navigation import action,manager,language
 """Edge regression tests, muted. External API calls are intercepted."""
 from pathlib import Path
+from silent_edge import SilentEdge
 from playwright.sync_api import sync_playwright
 import json,http.server,threading,tempfile,functools
 d=Path(__file__).resolve().parents[1]
@@ -10,7 +11,7 @@ class Subpath(http.server.SimpleHTTPRequestHandler):
   if not path.startswith('/demo/'):return str(d/'not-served')
   return super().translate_path(path.removeprefix('/demo'))
 with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pl:
- b=pl.chromium.launch(channel='msedge',headless=True,args=['--mute-audio','--disable-audio-output'])
+ b=SilentEdge(pl)
  p=b.new_context(viewport={'width':1280,'height':850},accept_downloads=True).new_page()
  p.set_default_timeout(5000)
  errors=[];external=[];requests=[]

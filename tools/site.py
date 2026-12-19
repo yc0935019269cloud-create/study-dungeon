@@ -4,7 +4,7 @@ from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 import argparse,hashlib,mimetypes,csv,zipfile,shutil
 root=Path(__file__).resolve().parents[1]
 def files():
- names=['vendor/pdf/LICENSE','vendor/pdf/cmaps-LICENSE','vendor/pdf/pdf.js','vendor/pdf/pdf.worker.js','vendor/pdf/cmaps.js','web/planner.js','vendor/wllama/LICENSE','vendor/wllama/LLAMA-LICENSE','vendor/wllama/engine.js','web/local-ai.js','vendor/katex/LICENSE','vendor/katex/katex.min.js','web/formula.js','index.html','core/engine.js']+['web/'+n for n in
+ names=['vendor/three/LICENSE','vendor/three/three.min.js','core/game/interactive.html','core/game/interactive-3d.html','vendor/pdf/LICENSE','vendor/pdf/cmaps-LICENSE','vendor/pdf/pdf.js','vendor/pdf/pdf.worker.js','vendor/pdf/cmaps.js','web/planner.js','vendor/wllama/LICENSE','vendor/wllama/LLAMA-LICENSE','vendor/wllama/engine.js','web/local-ai.js','vendor/katex/LICENSE','vendor/katex/katex.min.js','web/formula.js','index.html','core/engine.js']+['web/'+n for n in
     'game-text.js locale.js hosting.js links.js frame.js realm.js try-three.js adventure.js art.js content.js game.css materials.css materials.js game.js lang.js media.js store.js tracks.js youtube.html youtube.js'.split()]
  names+=sorted(str(f.relative_to(root).as_posix()) for f in (root/'core/game').iterdir() if f.suffix in ('.js','.css') or f.name.startswith(('PixelFX-','Cubic11-','Kenney-','Ambient-')))
  with (root/'docs/ASSETS.tsv').open(encoding='utf8') as f:
@@ -18,7 +18,7 @@ def files():
 def build():
  out=root/'dist';out.mkdir(exist_ok=True)
  with zipfile.ZipFile(out/'study-dungeon.zip','w',compression=zipfile.ZIP_STORED)as z:
-  for f in files()+['NOTICE','LICENSE','CITATION.cff','README.md','CHANGELOG.md','docs/ART_PROVENANCE.md','docs/ASSETS.tsv','docs/MUSIC.md','docs/ENGINE.md','docs/AI.md','docs/原站接入計畫.md','docs/PAGES.md','tools/pages.py','docs/unit.schema.json','docs/unit-v3.schema.json','docs/多媒體單元.md','docs/TESTING.md','docs/玩法對照表.md','docs/camp.png','tools/site.py']:
+  for f in files()+['NOTICE','LICENSE','CITATION.cff','README.md','CHANGELOG.md','docs/ART_PROVENANCE.md','docs/ASSETS.tsv','docs/MUSIC.md','docs/ENGINE.md','docs/AI.md','docs/原站接入計畫.md','docs/PAGES.md','tools/pages.py','docs/unit.schema.json','docs/unit-v3.schema.json','docs/多媒體單元.md','docs/互動與名詞交付.md','docs/TESTING.md','docs/玩法對照表.md','docs/camp.png','tools/site.py']:
    z.write(root/f,f)
  print('dist/study-dungeon.zip')
 def serve(port):

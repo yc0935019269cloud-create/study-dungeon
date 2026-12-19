@@ -4,6 +4,7 @@ import json
 import re
 import subprocess
 from pathlib import Path
+from silent_edge import SilentEdge
 from playwright.sync_api import expect, sync_playwright
 
 root = Path(__file__).resolve().parents[1]
@@ -149,7 +150,7 @@ def trip(browser, width, height, lang):
 
 
 with sync_playwright() as playwright:
-    browser = playwright.chromium.launch(channel='msedge', headless=True, args=['--mute-audio'])
+    browser = SilentEdge(playwright)
     for size in [(1366,768),(390,844)]:
         for language in range(3):
             trip(browser, *size, language)

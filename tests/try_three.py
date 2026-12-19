@@ -1,5 +1,6 @@
 """蘇白 · First-session physics trial, actual clicks, language and save isolation."""
 from pathlib import Path
+from silent_edge import SilentEdge
 from playwright.sync_api import sync_playwright, expect
 
 root = Path(__file__).resolve().parents[1]
@@ -148,7 +149,7 @@ def trip(browser,width,height,lang):
         page.context.close()
 
 with sync_playwright() as playwright:
-    b=playwright.chromium.launch(channel='msedge',headless=True,args=['--mute-audio','--disable-audio-output'])
+    b=SilentEdge(playwright)
     for size in [(1366,768),(390,844)]:
         for lang in range(3):
             trip(b,*size,lang)

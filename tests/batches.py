@@ -1,6 +1,7 @@
 """Direct import, batch transport and the 15 shipped prompt examples. No network."""
 import json
 from pathlib import Path
+from silent_edge import SilentEdge
 from playwright.sync_api import sync_playwright, expect
 from navigation import action, manager
 
@@ -26,7 +27,7 @@ def upload(i, text):
 
 
 with sync_playwright() as pl:
-    browser = pl.chromium.launch(channel='msedge', headless=True, args=['--mute-audio'])
+    browser = SilentEdge(pl)
     page = browser.new_page(viewport={'width': 390, 'height': 844})
     page.set_default_timeout(5000)
     page.goto(manager((root/'index.html').as_uri()))

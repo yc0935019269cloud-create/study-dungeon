@@ -5,6 +5,7 @@ import re
 from pathlib import Path
 
 import fitz
+from silent_edge import SilentEdge
 from playwright.sync_api import expect, sync_playwright
 
 root = Path(__file__).resolve().parents[1]
@@ -174,7 +175,7 @@ def journey(b, lang, width, pdf=None):
 if __name__ == '__main__':
     fixtures()
     with sync_playwright() as pw:
-        b = pw.chromium.launch(channel='msedge', headless=True, args=['--mute-audio'])
+        b = SilentEdge(pw)
         for pdf in ('long-line', 'columns', 'scan'):
             journey(b, 0, 390, pdf)
         for lang in range(3):

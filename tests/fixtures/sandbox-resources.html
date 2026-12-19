@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<title>離線教材的資源限制</title>
+<button id="start">顯示練習素材</button>
+<output id="result">等待操作</output>
+<script>
+// 只使用不含資料的固定保留網域。測試環境也會攔截所有網路請求。
+const policies=[]
+addEventListener('securitypolicyviolation',event=>{
+  policies.push([event.effectiveDirective,event.blockedURI,event.disposition])
+})
+document.querySelector('#start').onclick=()=>{
+  fetch('https://text.invalid/').catch(()=>{})
+  const file=new XMLHttpRequest()
+  file.open('GET','https://table.invalid/')
+  file.send()
+  const status=new WebSocket('wss://status.invalid/')
+  const logo=new Image()
+  logo.src='https://logo.invalid/'
+  const library=document.createElement('script')
+  library.src='https://library.invalid/'
+  document.body.append(logo,library)
+  document.querySelector('#result').textContent='完成操作'
+}
+</script>

@@ -1,6 +1,7 @@
 from navigation import action,manager,language
 from pathlib import Path
 import tempfile,json,threading,http.server,functools,subprocess
+from silent_edge import SilentEdge
 from playwright.sync_api import sync_playwright
 d=Path(__file__).resolve().parents[1]
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -11,7 +12,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,directory=str(d)))
 threading.Thread(target=srv.serve_forever,daemon=True).start()
 with sync_playwright()as pl,tempfile.TemporaryDirectory()as tmp:
- b=pl.chromium.launch(channel='msedge',headless=True,args=['--mute-audio','--disable-audio-output'])
+ b=SilentEdge(pl)
  fixture=json.loads(subprocess.check_output(['node',str(d/'tests/fixture.cjs')]))
  p=b.new_page();p.set_default_timeout(20000)
  errors=[];p.on('pageerror',lambda e:errors.append(str(e)))

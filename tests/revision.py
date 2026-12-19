@@ -1,5 +1,6 @@
 from navigation import action,manager,language
 """Reproduce linked-deck revisions, title, bad saves, checkpoint and ink + Smite."""
+from silent_edge import SilentEdge
 from playwright.sync_api import sync_playwright
 import json,tempfile,subprocess,threading,http.server,functools
 from pathlib import Path
@@ -12,7 +13,7 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Quiet,directory=str(root)))
 threading.Thread(target=srv.serve_forever,daemon=True).start()
 with sync_playwright() as pl,tempfile.TemporaryDirectory() as td:
- b=pl.chromium.launch(channel='msedge',headless=True,args=['--mute-audio','--disable-audio-output'])
+ b=SilentEdge(pl)
  errors=[]
  def page(url):
   p=b.new_page();p.set_default_timeout(6000);p.on('dialog',lambda d:d.accept());p.on('pageerror',lambda e:errors.append(str(e)));p.goto(manager(url))

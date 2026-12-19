@@ -2,10 +2,11 @@ from navigation import action,manager,language
 """Exercise the runtime without sending any study data."""
 import json,subprocess,sys,tempfile
 from pathlib import Path
+from silent_edge import SilentEdge
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
 with sync_playwright() as pl,tempfile.TemporaryDirectory() as tmp:
- b=pl.chromium.launch(channel='msedge',headless=True,args=['--mute-audio','--disable-audio-output'])
+ b=SilentEdge(pl)
  p=b.new_page(viewport={'width':390,'height':850})
  err=[];net=[]
  p.on('pageerror',lambda e:err.append(str(e)))

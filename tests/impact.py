@@ -1,5 +1,6 @@
 """Use the real game stage and Web Audio nodes in an isolated, muted Edge session."""
 from pathlib import Path
+from silent_edge import SilentEdge
 from playwright.sync_api import sync_playwright
 import json,subprocess
 from navigation import action,manager
@@ -7,7 +8,7 @@ root=Path(__file__).resolve().parents[1]
 unit=json.loads(subprocess.check_output(['node',str(root/'tests/fixture.cjs')]))
 unit.update(subject='other')
 with sync_playwright() as pl:
- b=pl.chromium.launch(channel='msedge',headless=True,args=['--mute-audio'])
+ b=SilentEdge(pl)
  p=b.new_page(viewport={'width':1280,'height':900})
  errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
  p.set_default_timeout(9000)

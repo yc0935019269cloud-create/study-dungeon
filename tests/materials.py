@@ -1,6 +1,7 @@
 """In-game library, import boundaries, pre-restore save and reauthorization."""
 import json,subprocess,tempfile
 from pathlib import Path
+from silent_edge import SilentEdge
 from playwright.sync_api import sync_playwright,expect
 root=Path(__file__).resolve().parents[1]
 url=(root/'index.html').as_uri()
@@ -11,7 +12,7 @@ def upload(i):
  data=dict(unit,batch={'index':i,'total':2},questions=[dict(q,stem=q['stem']+' '+str(i))for q in unit['questions']])
  return dict(name=str(i)+'.json',mimeType='application/json',buffer=json.dumps(data).encode())
 with sync_playwright() as pl,tempfile.TemporaryDirectory() as td:
- b=pl.chromium.launch(channel='msedge',headless=True,args=['--mute-audio'])
+ b=SilentEdge(pl)
  p=b.new_page(viewport={'width':390,'height':844})
  p.set_default_timeout(6500)
  errors=[]

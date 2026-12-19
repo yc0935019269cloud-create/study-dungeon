@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<title>教材導覽</title>
+<form action="https://form.invalid/"><button id="submit">交卷</button></form>
+<p><a id="extra" href="https://extra.invalid/" target="_blank">另開解說</a></p>
+<p><a id="home" href="https://home.invalid/" target="_top">回到教材首頁</a></p>
+<button id="status">通知載入完成</button>
+<output id="result"></output>
+<script>
+document.querySelector('#status').onclick=()=>{
+  top.postMessage('lesson-ready','*')
+  document.querySelector('#result').textContent='已通知'
+}
+</script>

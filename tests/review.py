@@ -1,6 +1,7 @@
 """蘇白 · Test the second review and batch warnings through the game UI."""
 import copy,json,os
 from pathlib import Path
+from silent_edge import SilentEdge
 from playwright.sync_api import sync_playwright,expect
 
 root=Path(__file__).resolve().parents[1]
@@ -93,7 +94,7 @@ def journey(b,lang,locale):
 
 
 with sync_playwright() as pl:
-    b=pl.chromium.launch(channel='msedge',headless=True,args=['--mute-audio'])
+    b=SilentEdge(pl)
     for i,locale in enumerate(['zh','en','ja']):
         journey(b,i,locale)
     b.close()

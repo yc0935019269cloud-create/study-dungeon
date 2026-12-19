@@ -232,3 +232,25 @@ test('paste-only revision keeps strict imports, validates every version, support
  assert.throws(()=>change(bad,b,c),/answer/)
  assert.throws(()=>change(a,b,bad,c),/answer/)
 })
+
+test('三語和分批提示均含名詞、網頁及 3D 規則，網頁程式碼不計入教學深度',()=>{
+ for(const rich of [false,true])for(const notes of ['三角形',source])for(let locale=0;locale<3;locale++){
+   for(const {prompt} of Planner.create({notes,rich},locale).batches){
+     for(const key of ['"glossary"','"parts"','"html"','THREE r159'])assert(prompt.includes(key),key)
+   }
+ }
+ const a=batch(1),b=batch(2)
+ const term={zh:'形狀',parts:[],note:'輪廓'}
+ for(const part of [a,b]){
+   const lesson=part.lessons[0]
+   lesson.glossary=[term]
+   lesson.pages=[{type:'interactive',title:'圖',task:'旋轉',body:'先想一想',html:'<canvas></canvas>'+' '.repeat(5)+'x'.repeat(2000)},
+                 {type:'trial',title:'練習',body:'判斷',qids:['q1']}]
+   assert(Planner.depth(lesson,0,false).chars<320)
+ }
+ const result=Planner.accept(job,JSON.stringify(a)+'\n'+JSON.stringify(b))
+ assert.equal(result.action,'expand')
+ assert.deepEqual(result.value.lessons[1].glossary,[term])
+ assert.equal(result.value.lessons[1].pages[0].html,b.lessons[0].pages[0].html)
+ assert.deepEqual(result.value.lessons[1].pages[1].qids,['q3'])
+})

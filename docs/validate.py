@@ -80,6 +80,9 @@ def check(data,src=None,task=None,original=None,expected=None):
     if errors:return errors
     def walk(v,p=()):
         if isinstance(v,str):
+            if rich and len(p)==5 and p[::2]==('lessons','pages','html'):
+                if re.search(r'[\ud800-\udfff\x00-\x08\x0b-\x1f]',v):errors.append(path(p)+'，含控制字元。')
+                return
             if re.search(r'[\ud800-\udfff\x00-\x08\x0b-\x1f]|<(?:[!\/]|(?:script|iframe|img|svg|object|style|link|form|embed|meta)\b|[a-z][a-z0-9:-]*(?:\s+[^<>]*=([^<>]*))?\s*\/?>)|https?://|javascript:|data:|www\.',v,re.I):
                 errors.append(path(p)+'，請去掉控制字元、標籤或連結，改用純文字。')
         elif isinstance(v,dict):

@@ -42,7 +42,9 @@ const Dungeon = (() => {
   }
   function ident(v,at){assert(typeof v==='string'&&/^[a-z][a-z0-9-]{0,47}$/.test(v),'id',at)}
   const norm=s=>s.normalize('NFKC').toLowerCase().replace(/ß/g,'ss').replace(/ς/g,'σ').replace(/\s+/gu,'')
-  // v3 is declarative. References resolve only within the imported unit.
+  // Only the isolated interactive page can carry markup.
+  const sandboxPage={type:'type',title:'text',body:'text',task:'text',html:'markup','height?':'height'}
+  const glossary=[1,40,{zh:'term','en?':'term','match?':[1,8,'term'],parts:[0,8,[2,2,'text']],note:'text','rel?':'text'}]
   const pages={
     diagram:{"type":"type","title":"text","body":"text","img":"id","points":[1,30,{"name":"text","desc":"text","x":"coord","y":"coord"}],"mode?":"explore|both|quiz"},
     termlist:{"type":"type","title":"text","body":"text","groups":[1,12,{"name":"text","items":[1,30,{"zh":"text","en":"text","views":[0,6,{"img":"id","title":"text","x":"coord","y":"coord"}]}]}]},
@@ -64,6 +66,9 @@ const Dungeon = (() => {
       ident(v,at)
       assert(field==='qids'?ids.has(v):media.get(v)?.startsWith('image/'),'link',at)
     }else if(spec==='coord')assert(Number.isFinite(v)&&v>=0&&v<=100,'invalid',at)
+    else if(spec==='markup')assert(typeof v==='string'&&v.trim()&&[...v].length<=600000&&!/[\ud800-\udfff\x00-\x08\x0b-\x1f]/u.test(v),'text',at)
+    else if(spec==='height')assert(Number.isInteger(v)&&v>=200&&v<=900,'invalid',at)
+    else if(spec==='term')plain(v,at,80)
     else if(spec==='text')plain(v,at)
     else if(spec!=='type')assert(spec.split('|').includes(v),'invalid',at)
   }
@@ -145,13 +150,14 @@ const Dungeon = (() => {
     })
     p.lessons.forEach((l,i)=>{
       const a='lessons['+(i+1)+']'
-      shape(l,['goal','intuition','principle','example','trap','check'],a,rich?['pages']:[])
+      shape(l,['goal','intuition','principle','example','trap','check'],a,rich?['pages','glossary']:[])
+      if(rich&&Object.hasOwn(l,'glossary'))pageField(glossary,l.glossary,a+'.glossary',media,ids)
       if(rich&&Object.hasOwn(l,'pages')){
         array(l.pages,1,20,a+'.pages')
         l.pages.forEach((s,j)=>{
           const at=a+'.pages['+(j+1)+']'
           assert(typeof s?.type==='string'&&Object.hasOwn(pages,s.type),'invalid',at)
-          pageField(pages[s.type],s,at,media,ids)
+          pageField(s.type==='interactive'&&Object.hasOwn(s,'html')?sandboxPage:pages[s.type],s,at,media,ids)
         })
       }
       for(const k of ['goal','intuition','principle','trap'])plain(l[k],a+'.'+k)

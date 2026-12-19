@@ -1,6 +1,6 @@
 # 刷框架 · Study Dungeon · 学習ダンジョン
 
-[3.5.0 發布頁 · Release · リリース](https://github.com/yc0935019269cloud-create/study-dungeon/releases/tag/v3.5.0) · [3.5.0 更新說明 · Release notes · 更新情報](CHANGELOG.md)
+[3.6.0 發布頁 · Release · リリース](https://github.com/yc0935019269cloud-create/study-dungeon/releases/tag/v3.6.0) · [3.6.0 更新說明 · Release notes · 更新情報](CHANGELOG.md)
 
 ## 作者與原創
 
@@ -18,7 +18,17 @@
 
 ![新玩家營地，並列「先玩三題」與「用自己的題」](docs/camp.png)
 
-**3.5.0 · 用整份講義分課學習**
+**3.6.0 · 互動教材**
+
+- **名詞小視窗**　點課文裡有虛線的詞，查看拆字、意思及相關構造。有對應圖解時還能直接看圖。
+- **3D 互動**　教材可使用隨附的 Three.js r159，旋轉模型、換個角度觀察。需要支援 WebGL 的裝置。
+- **由你決定何時執行**　匯入的互動網頁先顯示預覽，按「執行」才載入沙盒。可勾選讓這頁下次自動執行。在「設定與存檔」關閉自動執行，就會清除這台裝置記住的頁面。
+
+互動網頁在沙盒中執行。惡意冒充指令與失控頁面兩項未做專門測試。請使用可信的教材，升級前先下載進度備份。
+
+[名詞表與互動頁格式](docs/互動與名詞交付.md)
+
+**用整份講義分課學習**
 
 1. 到 ☰ → 教材 → 新增教材，選取 PDF 或貼上文字。網站在瀏覽器本機抽字、依章節切段並保留草稿。請核對頁碼與公式，可在新行加「## 標題」分課。沒有自動辨識掃描或手寫內容，能附圖就附，也可先學可讀的文字。
 2. 選「完整學習」看原理、比較、例題與練習，或選「重點速讀」。每批提示詞都含該段原文，移除個資後再自行貼到 AI。中斷時重新複製所需批次，換對話也能繼續。
@@ -42,6 +52,14 @@
 
 ### English
 
+**3.6.0**
+
+- **Glossary pop-ups**　Select an underlined term for word parts, meaning and related structures. Open a matching diagram when one is available.
+- **3D activities**　Lessons can use the included Three.js r159 to rotate models on a device with WebGL.
+- **Run on request**　Imported web activities start with a preview. Select **Run** to load the sandbox. You can remember this page on this device. Turn off **Auto-run remembered pages** in settings to clear those choices.
+
+Interactive pages run in a sandbox. We did not specifically test malicious command impersonation or runaway pages. Use trusted materials and back up your progress before upgrading.
+
 Unzip and open **index.html**. Choose EN and a companion. On your first visit, select **Try 3 questions** for a physics trial or **Use my questions** to add materials. You can retry immediately. Trial answers are not saved.
 
 Open ☰ → **Materials** → **Add materials**.
@@ -63,6 +81,14 @@ Use **Free expedition** for a short run or **Abyss expedition** for three chapte
 The local tutor downloads a 429 MB model on first use. Personal API proxies and YouTube are optional.
 
 ### 日本語
+
+**3.6.0**
+
+- **用語の小窓**　点線のある用語を選ぶと、語の成り立ち、意味、関連する構造を確認できます。対応する図も開けます。
+- **3D 体験**　付属の Three.js r159 を使った教材で、模型を回転できます。WebGL 対応端末が必要です。
+- **実行するタイミングを選択**　取り込んだ操作ページは最初にプレビューを表示します。「実行」を押すとサンドボックスが開きます。この端末で次回から自動実行することもできます。設定で「記憶したページを自動実行」をオフにすると、記憶したページが消去されます。
+
+操作ページはサンドボックス内で実行されます。悪意のある命令のなりすましと、ページが暴走した場合の専用テストは行っていません。信頼できる教材を使い、更新前に進捗をバックアップしてください。
 
 解凍後に **index.html** を開き、JA と仲間を選びます。初回は「まずは3問」で高校物理を体験するか、「自分の問題で」で教材を追加できます。体験中はすぐに解き直せます。解答は保存されません。
 

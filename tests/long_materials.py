@@ -29,10 +29,11 @@ for j,(title,rule,x,y,u,v,op,tip) in enumerate(topics):
  if j%2:book.save(home/f'book{j//2+1}.pdf',deflate=True,garbage=4)
 assert len(allpages)==150 and allpages.count('')==6
 from pathlib import Path
+from silent_edge import SilentEdge
 from playwright.sync_api import sync_playwright,expect
 import json
 with sync_playwright() as pw:
- b=pw.chromium.launch(channel='msedge',headless=True,args=['--mute-audio'])
+ b=SilentEdge(pw)
  p=b.new_page(viewport={'width':390,'height':844},permissions=['clipboard-read','clipboard-write'])
  errors=[];requests=[]
  p.on('request',lambda req:requests.append(req.url) if req.url.startswith('http') else None)

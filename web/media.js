@@ -1,3 +1,8 @@
+// 收訊時先核對目前播放器與來源，通過後才能讀取指令。
+function acceptsPlayerMessage(event, player, url) {
+  return !!player?.contentWindow && event.source===player.contentWindow &&
+    !!url && url.origin!=='null' && event.origin===url.origin
+}
 const Radio=(()=>{
   'use strict'
   let ctx,audio,timer,frame,watchdog,playing=false,message='',source='synth',folded=false
@@ -143,7 +148,7 @@ const Radio=(()=>{
     addEventListener('offline',()=>{if(frame)fallback('offline')})
     document.addEventListener('visibilitychange',()=>{if(document.hidden&&frame)pause()})
     addEventListener('message',e=>{
-      if(!frame||e.source!==frame.contentWindow||e.origin!==playerUrl().origin)return
+      if(!frame||!acceptsPlayerMessage(e,frame,playerUrl()))return
       const {kind,value}=e.data||{}
       if(kind==='init')post('load',{...target,...settings()})
       if(kind==='error')return fallback(value===153?'origin':'blocked')

@@ -1,3 +1,35 @@
+# Study Dungeon 3.6.0 · 刷題地牢 · 学習ダンジョン
+
+[3.6.0 發布頁 · Release · リリース](https://github.com/yc0935019269cloud-create/study-dungeon/releases/tag/v3.6.0) · [離線下載 · Offline · オフライン版](https://github.com/yc0935019269cloud-create/study-dungeon/releases/download/v3.6.0/study-dungeon.zip)
+
+## 繁體中文
+
+- **名詞小視窗**　點課文裡有虛線的詞，查看拆字、意思及相關構造。有對應圖解時還能直接看圖。
+- **3D 互動**　教材可使用隨附的 Three.js r159，旋轉模型、換個角度觀察。需要支援 WebGL 的裝置。
+- **由你決定何時執行**　匯入的互動網頁先顯示預覽，按「執行」才載入沙盒。可勾選讓這頁下次自動執行。在「設定與存檔」關閉自動執行，就會清除這台裝置記住的頁面。
+
+互動網頁在沙盒中執行。惡意冒充指令與失控頁面兩項未做專門測試。請使用可信的教材，升級前先下載進度備份。
+
+## English
+
+- **Glossary pop-ups**　Select an underlined term for word parts, meaning and related structures. Open a matching diagram when one is available.
+- **3D activities**　Lessons can use the included Three.js r159 to rotate models on a device with WebGL.
+- **Run on request**　Imported web activities start with a preview. Select **Run** to load the sandbox. You can remember this page on this device. Turn off **Auto-run remembered pages** in settings to clear those choices.
+
+Interactive pages run in a sandbox. We did not specifically test malicious command impersonation or runaway pages. Use trusted materials and back up your progress before upgrading.
+
+## 日本語
+
+- **用語の小窓**　点線のある用語を選ぶと、語の成り立ち、意味、関連する構造を確認できます。対応する図も開けます。
+- **3D 体験**　付属の Three.js r159 を使った教材で、模型を回転できます。WebGL 対応端末が必要です。
+- **実行するタイミングを選択**　取り込んだ操作ページは最初にプレビューを表示します。「実行」を押すとサンドボックスが開きます。この端末で次回から自動実行することもできます。設定で「記憶したページを自動実行」をオフにすると、記憶したページが消去されます。
+
+操作ページはサンドボックス内で実行されます。悪意のある命令のなりすましと、ページが暴走した場合の専用テストは行っていません。信頼できる教材を使い、更新前に進捗をバックアップしてください。
+
+**蘇白 · Apache-2.0**
+
+---
+
 # Study Dungeon 3.5.0 · 刷題地牢 · 学習ダンジョン
 
 [3.5.0 發布頁 · Release · リリース](https://github.com/yc0935019269cloud-create/study-dungeon/releases/tag/v3.5.0) · [離線下載 · Offline · オフライン版](https://github.com/yc0935019269cloud-create/study-dungeon/releases/download/v3.5.0/study-dungeon.zip)

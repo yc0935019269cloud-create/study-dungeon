@@ -1,5 +1,5 @@
 {
-  "version": "3.5.0",
+  "version": "3.6.0",
   "files": {
     "core/game/Ambient-CREDITS": "f0e097782fcae8f36a650f6a16b713fdca83d00f01759a34310513fe10039b8f",
     "core/game/Cubic11-LICENSE": "bdd640c94530f5845de621089875aefcaec17585dbd4dab191c97118539bf92f",
@@ -18,10 +18,13 @@
     "core/game/favorites.js": "920e1070f1eafe008eea7e5acb323c1958633e03a4a859864a01bf6c87959c50",
     "core/game/font.css": "e4af1cc1c2c11ff0265e4ead4126fa711900ea9ee1a13d001f6a4c07cec82878",
     "core/game/fx.js": "a299626cd146de7af3036e2b2105197c94969a12ad8a6e4b99ec03e16c5499b3",
+    "core/game/glossary.js": "2219c1dd4be8b7b068273bdc63e87ae0f1ed9411c1f3a9dbb9cbe32759dd0bb0",
     "core/game/hero-atlas.js": "29c7f263d739aca58419b5d4c41ac90106f0b4c900c422e1eb0833a7cd02a2fc",
     "core/game/heroes.js": "822f3e90a3ba171c57acd74a7f31d9dc7be2a021a2d29d47b787343820b8e2fe",
     "core/game/ink-fx.js": "c382e32cc8749980278f30038b2f1be4ffa58a4713f734342a7d557817de109f",
-    "core/game/learn.js": "b2f2f82a8f8be93518cf37f37aaa65629399e80becf0b9fea6a072955c0ce901",
+    "core/game/interactive-3d.html": "53a7f988f52e0a5ef07184b6cfb4fba98d9cb869f04daff24e93a632eb8965fc",
+    "core/game/interactive.html": "f0b88be718a7f3a048e02cf45140f143566911c3710e3313246f5969b3220bbf",
+    "core/game/learn.js": "588342484a373c0d9c7a574e34890f2e04a0b91fb6ead3197b52595225f02f0f",
     "core/game/main.js": "4e71625e4e0e9a0e28eeeb1177e90d8731c47943f260889617b47e626a144996",
     "core/game/monsters.js": "d0f31f619a596ad84b828fe627168373913ccce4b819e0dcefa37c5eb954ece7",
     "core/game/pad.js": "89616092d9c8f8e42d10160f2113fa840a5da399dde3dd280378d919891d0c44",
@@ -32,15 +35,15 @@
     "core/game/pomo.js": "3b43f0cb0a0d393a5c456cf9e879e84ffb874273d63acde449cd2fb9069409a6",
     "core/game/question.js": "14bd1e10b462f353cae00718f2b132a3d56937dc8b16a4517c61967f5d188bba",
     "core/game/run.js": "1854faca1f6846a5b385968d5c68b2e3b145a0bbf8485e874280beda75e60a1e",
-    "core/game/screens.js": "7fcbab645ed9277277db11cd9ff35ef1d17da93c7439c67c97c6e3c4042a7a4a",
+    "core/game/screens.js": "772ddbe40d8db6a277b7712c02c4f960572ea28b784a35cedfafcd62c2e9fb9d",
     "core/game/secrets.js": "2bc4fe6da8de715382a8f530e5b1975d48550cf781e346b16f53f02c18929b38",
     "core/game/sprites.js": "f6d4a931314588a6c9b258fa2f17636db385652f954cb2c663afe47e6fc9e7cd",
     "core/game/store.js": "5a6086fd11ac0e44c97ac8f8f69e5df9b9259e75fd7dae3e74aab68df95563dd",
-    "core/game/style.css": "9c9b0327368e67d58752a6eb3597e4a2f6cda3174875570aa7af7763a2fe0fd1",
+    "core/game/style.css": "e284c1cf3967aecb056a92bcc22e09ed1ccad4db65fe8b6c4a830a6ebdd548bf",
     "core/game/tiles.js": "4364392f4c6bc3af4c1d1932beeb6e365de2e41b6bc8b328f304c8f5e50a3dbf",
     "core/game/toolmenu.js": "23c9c73addb17aa245973b2aa560d5f0ba49b38638577ff2e6bdffe370fdb5ee",
     "core/game/tutor.js": "6924b81cf497e544b168bf7dca1abc669b1dc6af831b3a7a6235fe7ee33a08ab",
-    "core/game/util.js": "809789bb44d513da3a40b3976e6f502be82731ec650be34bc758dfb77cad7525",
+    "core/game/util.js": "7c7da606e3cccfe3a832228087fdce593af43ade6c5cd57d35963d852e38ba4a",
     "core/game/world.js": "6f423c08931051e35684e3b88c63a53152675adb571c1e6e2ed717a8a8b9e530"
   }
 }

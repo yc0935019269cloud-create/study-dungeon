@@ -1,6 +1,7 @@
 """Two viewports, real pointer events and pen cadence. Optionally verify a second site."""
 import sys,json,http.server,threading,functools,subprocess,time
 from pathlib import Path
+from silent_edge import SilentEdge
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
 out=root/'local'/'pen-evidence'
@@ -29,7 +30,7 @@ if len(sys.argv)>1:
  orig=serve(Path(sys.argv[1]))
  sites.extend([('original',orig),('classic',orig+'?sharedCore=0')])
 with sync_playwright()as pl:
- b=pl.chromium.launch(channel='msedge',headless=True,args=['--mute-audio'])
+ b=SilentEdge(pl)
  for site,url in sites:
   for w in [390,1280]:
    if window_test:

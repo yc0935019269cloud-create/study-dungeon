@@ -1,6 +1,6 @@
 # 驗證方式
 
-以下指令在已納入 Git 的完整原始碼執行，需 Python 3.10+、jsonschema 4.18+、Node.js 24、Playwright Python 和 Edge。遊戲本身無須安裝。瀏覽器測試使用隔離環境與虛擬音訊輸出。
+以下指令在已納入 Git 的完整原始碼執行，需 Python 3.10+、jsonschema 4.18+、Node.js 24、Playwright Python 和 Edge。遊戲本身無須安裝。瀏覽器測試統一使用 tests/silent_edge.py，強制靜音及停用音訊輸出。開啟網頁與子框架前注入朗讀替身，記錄文字，Web Audio 只在接往裝置前歸零，保留真實音效節點供測試。
 
 ~~~powershell
 python -B -X utf8 tools/bundle.py
@@ -29,6 +29,10 @@ python -B -X utf8 tests/review.py
 python -B -X utf8 tests/lesson_languages.py
 python -B -X utf8 tests/impact.py
 python -B -X utf8 tests/loading.py
+python -B -X utf8 tests/silence.py
+python -B -X utf8 tests/sandbox_isolation.py
+python -B -X utf8 tests/interactive.py
+python -B -X utf8 tests/interactive_gate.py
 python -B -X utf8 tests/rich.py
 python -B -X utf8 tests/validation3.py
 python -B -X utf8 tests/pen.py

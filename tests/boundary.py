@@ -1,13 +1,14 @@
 from navigation import action,manager,language
 """Restore the old exact boundary, grow the run, back up, and recover a damaged record."""
 from pathlib import Path
+from silent_edge import SilentEdge
 from playwright.sync_api import sync_playwright
 import json,tempfile,subprocess
 root=Path(__file__).resolve().parents[1]
 pack=json.loads(subprocess.check_output(['node',str(root/'tests/fixture.cjs')]))
 def dumps(v):return json.dumps(v,ensure_ascii=False,separators=(',',':')).encode()
 with sync_playwright() as pl,tempfile.TemporaryDirectory() as folder:
- b=pl.chromium.launch(channel='msedge',headless=True,args=['--mute-audio','--disable-audio-output'])
+ b=SilentEdge(pl)
  p=b.new_page();p.set_default_timeout(30000)
  p.goto(manager((root/'index.html').as_uri()))
  act=lambda name:action(p,name)

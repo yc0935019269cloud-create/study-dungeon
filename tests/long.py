@@ -1,4 +1,5 @@
 from navigation import action,manager,language
+from silent_edge import SilentEdge
 from playwright.sync_api import sync_playwright
 from pathlib import Path as P
 import json,sys,traceback
@@ -13,7 +14,7 @@ def info():
  print(f.evaluate("""()=>[...document.querySelectorAll('button:not([disabled]),[data-node]')].filter(b=>b.offsetWidth).slice(-22).map(n=>[n.id,n.textContent.trim().slice(0,10),n.className].join('/'))"""))
 def snapshot():return f.evaluate("()=>[window.CUR?.s.phase,window.CUR?.s.act,window.CUR?.s.floor,window.CUR?.s.stats.answered]")
 with sync_playwright() as pl:
- b=pl.chromium.launch(channel='msedge',headless=True,args=['--mute-audio','--disable-audio-output'])
+ b=SilentEdge(pl)
  p=b.new_page(viewport={'width':1280,'height':900})
  p.set_default_timeout(2400)
  errors=[];p.on('pageerror',lambda e:(print('ERROR',str(e)[:140],e.stack[:240],flush=True),errors.append(str(e))))

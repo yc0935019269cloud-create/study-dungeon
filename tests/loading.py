@@ -1,6 +1,7 @@
 """Network failure, cancel/retry and optional upstream gift regression."""
 from pathlib import Path
 import http.server,threading,sys,functools
+from silent_edge import SilentEdge
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
 class H(http.server.SimpleHTTPRequestHandler):
@@ -13,7 +14,7 @@ def serve(path):
  threading.Thread(target=h.serve_forever,daemon=True).start()
  return 'http://127.0.0.1:%s/'%h.server_port
 with sync_playwright() as pl:
- b=pl.chromium.launch(channel='msedge',headless=True,args=['--mute-audio'])
+ b=SilentEdge(pl)
  p=b.new_page();p.set_default_timeout(10000)
  errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
  p.route('**/assets/heroes/*.png',lambda r:r.abort())

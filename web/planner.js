@@ -107,7 +107,7 @@ const Planner=(()=>{
    const worked=length(l.example.join(''))
    const core=[l.intuition,l.principle,l.trap].map(length)
    const chars=core.reduce((a,b)=>a+b,worked)+pages.reduce((n,p)=>n+length(p.body)+
-     (p.type==='interactive'?p.states.reduce((a,s)=>a+length(s.result),0):0),0)
+     (p.type==='interactive'&&!Object.hasOwn(p,'html')?p.states.reduce((a,s)=>a+length(s.result),0):0),0)
    const min=quick?100:lang===1?900:320
    const steps=5+pages.length
    const weak=chars<min||(!quick&&(steps<7||worked<90||Math.min(...core)<40||
@@ -171,7 +171,7 @@ const Planner=(()=>{
        prompt=[tr('mFillSchema'),safety,label,scans.length?tr('mScanNote',scans.join(', ')):'',
          [d.mLevel,d.mLang].filter(Boolean).join(' / '),
          '---',tr('mQuote')+' = '+text,'---',lesson,depthRule.split(' "pages":')[0],teaching,
-         math,diagram,quoteRule,
+         math,diagram,quoteRule,lines.find(s=>s.startsWith('glossary ')),
          JSON.stringify(exemplar)].filter(Boolean).join('\n')
      }
      return {label,scan,prompt,index:i+1,source:text}
@@ -197,7 +197,9 @@ const Planner=(()=>{
      if(!refs.some(r=>conditional.test(r))||refs.some(r=>exclusive.test(r)))continue
      const claims=[l.intuition,l.principle,l.trap]
      for(const page of l.pages||[])if(page.type==='interactive')
-       claims.push(...page.states.map(s=>s.result))
+       if(Object.hasOwn(page,'html'))claims.push(page.body,page.task)
+       else claims.push(...page.states.map(s=>s.result))
+     for(const term of l.glossary||[])claims.push(term.note,term.rel||'')
      if(claims.some(s=>exclusive.test(s)))found.add(batch)
    }
    return [...found]

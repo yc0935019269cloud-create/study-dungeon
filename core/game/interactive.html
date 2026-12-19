@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src data:; frame-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="x-dns-prefetch-control" content="off">
+<style>html,body,iframe{display:block;border:0;margin:0;width:100%;height:100%;overflow:hidden}</style>
+<body>
+<script>
+'use strict'
+// 此固定外框的 frame-src 約束內層的頁面導覽。教材只進入另一個不透明來源。
+addEventListener('message',function receive(event){
+  if(event.source!==parent || parent===window || typeof event.data!=='string')return
+  removeEventListener('message',receive)
+  const frame=document.createElement('iframe')
+  frame.sandbox='allow-scripts'
+  frame.title='互動內容'
+  frame.referrerPolicy='no-referrer'
+  const html=event.data
+  const three=''
+  const policy='<meta http-equiv="Content-Security-Policy" content="script-src \'unsafe-inline\'"><meta name="referrer" content="no-referrer"><meta http-equiv="x-dns-prefetch-control" content="off">'
+  const guard='<script>for(const k of ["RTCPeerConnection","webkitRTCPeerConnection"])Object.defineProperty(window,k,{value:undefined,writable:false,configurable:false})<\/script>'
+  const content=/<html[\s>]/i.test(html)?html:'<style>body{margin:0;font-family:system-ui,"Microsoft JhengHei",sans-serif;background:#fbf7ec;color:#2e2116}</style><body>'+html
+  frame.srcdoc='<!doctype html><meta charset="utf-8">'+three+policy+guard+content
+  document.body.append(frame)
+})
+</script>

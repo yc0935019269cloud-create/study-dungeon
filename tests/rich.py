@@ -1,6 +1,7 @@
 """Exercise the import boundary and each renderer using only generated materials."""
 import base64,io,json,subprocess,wave,struct,zlib,sys
 from pathlib import Path
+from silent_edge import SilentEdge
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
 out=root/'local'/'a321';out.mkdir(parents=True,exist_ok=True)
@@ -30,7 +31,7 @@ raw=json.dumps(unit,ensure_ascii=False)
 (out/'colors.json').write_text(raw,'utf8')
 if '--fixture' in sys.argv:sys.exit()
 with sync_playwright()as pl:
- b=pl.chromium.launch(channel='msedge',headless=True,args=['--mute-audio'])
+ b=SilentEdge(pl)
  for width in [390,1280]:
   p=b.new_page(viewport={'width':width,'height':844})
   p.set_default_timeout(6500)

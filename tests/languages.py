@@ -1,5 +1,6 @@
 from navigation import action,manager,language as select_language
 """Edge focus test: the outer selector must preserve a live game and user text."""
+from silent_edge import SilentEdge
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 import json,subprocess,re,sys
@@ -9,7 +10,7 @@ pack.update(title='自訂題本：測試用',subject='other')
 for q in pack['questions']:
  q.update(stem='自由遠征 '+q['id'],options=['深淵遠征','計算紙','職業殿堂','出戰'],steps=['計算紙','自由遠征','職業殿堂'])
 with sync_playwright() as pl:
- b=pl.chromium.launch(channel='msedge',headless=True,args=['--mute-audio','--disable-audio-output'])
+ b=SilentEdge(pl)
  p=b.new_page(viewport={'width':390,'height':850})
  p.set_default_timeout(6500)
  errors=[]
