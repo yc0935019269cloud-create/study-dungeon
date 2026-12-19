@@ -55,13 +55,14 @@ async function resetProgress(){
 function nav(){
   if($('#warning').dataset.key)warning($('#warning').dataset.key)
   document.documentElement.lang=['zh-Hant','en','ja'][lang];document.title=t('app')
-  const header=$('header')
-  header.hidden=screen==='adventure'
-  document.body.classList.toggle('playing',header.hidden)
-  header.replaceChildren()
-  if(header.hidden)return
-  header.innerHTML='<nav><button class="small" data-action="adventure" title="'+t('adventure')+'">⌂</button><button class="small" data-action="camp" title="'+t('storage')+'">↩</button><b>'+t('manage')+'</b><span class="spacer"></span>'+select('language',[[0,'繁中'],[1,'EN'],[2,'日本語']],lang)+
-    '<details id="tools"><summary aria-label="'+t('tools')+'">☰</summary><div>'+btn('library')+btn('style')+btn('ai')+btn('music')+btn('prompt')+btn('import')+'</div></details></nav>'
+  const footer=$('#classicControls')
+  footer.hidden=screen==='adventure'
+  document.body.classList.toggle('playing',footer.hidden)
+  footer.replaceChildren()
+  if(footer.hidden)return
+  footer.innerHTML=row(btn('adventure','adventure','small'),btn('camp',Vault.rescue()?'storage':'mPractice','small'),
+    select('language',[[0,'繁中'],[1,'EN'],[2,'日本語']],lang),
+    '<details id="tools"><summary>'+t('mAdvanced')+'</summary><div>'+btn('library')+btn('style')+btn('ai')+btn('music')+btn('prompt')+btn('import')+'</div></details>')
   $('#language').onchange=e=>setLanguage(e.target.value)
 }
 const loaded=new Map()
@@ -99,7 +100,7 @@ function library(){
     }).join(''))+(!personal?row(btn('import'),btn('prompt'))+Links.actions():'')+'</section>'
 }
 function camp(){
-  main.innerHTML='<div class="grid"><div><section><h1>'+t('new')+'</h1><p>'+t('hint')+'</p>'+
+  main.innerHTML='<div class="grid"><div><section><h1>'+t('mPractice')+'</h1><p>'+t('hint')+'</p>'+
     row(btn('adventure','adventure','primary'),btn('demo'),btn('style'))+'</section><section>'+title('storage')+'<p class="muted">'+t('private')+'</p>'+
     row(btn('backup','backup','',!!personal||!!Vault.rescue()),btn('restore','restore','',!!personal),!personal&&Vault.rescue()?btn('rescue'):'',!personal&&!Vault.rescue()?btn('checkpoint'):'')+'</section></div>'+library()+'</div>'
 }
@@ -238,29 +239,57 @@ function results(){
 }
 
 
-function download(data=state){
+function download(data=state,filename){
   const blob=new Blob([JSON.stringify(data)],{type:'application/json'})
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='study-save-'+new Date().toISOString().slice(0,10)+'.json';a.click()
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename||'study-save-'+new Date().toISOString().slice(0,10)+'.json';a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),10000)
 }
-// Paste only. Backups and linked files always use the strict parser.
-function readUnits(raw,limit,notes){
+// Direct import only. Backups and linked files always use the strict parser.
+function readUnits(raw,limit,notes,boundaries=new Set(),partial=false){
   D.assert(D.size(raw)<=limit,'large')
-  const parts=[]
-  let depth=0,start=0,quote='',out='',fence=false
+  if(!raw.trim())D.fail('emptyImport')
+  if(/^(?:依據|原題|Source|Original problem|根拠|原問)\s*=/mi.test(raw))D.fail('promptImport')
+  if(!raw.includes('{'))D.fail('noUnit')
+  const parts=[],numbers=new Map()
+  // Keep source positions outside both the unit and the list of automatic fixes.
+  const origins=notes.origins={questions:[],lessons:[]}
+  let fileStart=0,depth=0,start=0,quote='',out='',fence=false
   function at(i){
     const prefix=raw.slice(0,i)
     return 'L'+prefix.split('\n').length+' · C'+(i-prefix.lastIndexOf('\n'))
   }
+  // When the object cannot be parsed, report only the last recognizable
+  // question and key before the syntax error, never synthesize a missing value.
+  function near(i){
+    const prefix=out.slice(0,i-start)
+    const b=prefix.match(/"batch"\s*:\s*\{[^{}]*?"index"\s*:\s*(\d{1,3})\b/)?.[1]||parts.length+1
+    const q=prefix.split(/"questions"\s*:\s*\[/)[1]
+    const id=q&&Array.from(q.matchAll(/"id"\s*:\s*"q(\d{1,3})"/g)).at(-1)?.[1]
+    const key=q&&Array.from(q.matchAll(/"(id|type|ref|stem|options|answer|accept|steps|feedback|images|audio|subject)"\s*:/g)).at(-1)?.[1]
+    return 'batch['+b+']'+(id?'.questions['+id+']':'')+(key?'.'+key:'')+' · '+at(i)
+  }
   function fix(key,i){if(!notes.has(key))notes.set(key,at(i))}
   for(let i=0;i<raw.length;i++){
+    if(boundaries.has(i)){
+      if(depth||quote||fence)D.fail('cutImport',near(i))
+      if(parts.length===fileStart)D.fail('noUnit',at(i))
+      fileStart=parts.length
+    }
     let c=raw[i]
     if(quote){
-      if(c==='\\'){out+=c+(raw[++i]||'');continue}
+      if(c==='\\'){
+        if(boundaries.has(i+1))D.fail('cutImport',near(i))
+        out+=c+(raw[++i]||'')
+        continue
+      }
       if(c===quote){quote='';c='"'}
-      else if(c==='"'||c==='\n')D.fail('json',at(i))
+      else if(c==='"'||c==='\n')D.fail('json',near(i))
       out+=c
       continue
+    }
+    if(depth&&(c==='，'||c==='：')){
+      fix('fixPunctuation',i)
+      c=c==='，'?',':':'
     }
     if(!depth){
       if(/\s/.test(c))continue
@@ -271,7 +300,13 @@ function readUnits(raw,limit,notes){
         fence=!fence
         continue
       }
-      if(c!=='{')D.fail('json',at(i))
+      if(c!=='{'){
+        // Ignore prose only outside objects. Do not discard a JSON array,
+        // unmatched delimiter, broken sibling or an entire non-JSON file.
+        if(fence||'[]}'.includes(c))D.fail('json',at(i))
+        fix('fixProse',i)
+        continue
+      }
       start=i
     }
     if(c==='"'||c==='＂'||c==='“'){
@@ -285,6 +320,7 @@ function readUnits(raw,limit,notes){
       while(j<raw.length&&/\s/.test(raw[j]))j++
       let k=i-1
       while(k>=0&&/\s/.test(raw[k]))k--
+      if(raw[k]===':'||raw[k]==='：')D.fail('json',near(i))
       if((raw[j]===']'||raw[j]==='}')&&!',[{'.includes(raw[k])){
         fix('fixComma',i);out+=' ';continue
       }
@@ -294,16 +330,63 @@ function readUnits(raw,limit,notes){
       try{parts.push(D.parse(out,limit))}
       catch(e){
         let pos=0
-        try{JSON.parse(out)}catch(err){pos=Number(err.message.match(/position (\d+)/)?.[1]||0)}
-        D.fail(e.code,at(start+pos))
+        try{JSON.parse(out)}catch(err){
+          const offset=err.message.match(/position (\d+)/)?.[1]
+          // Some browsers report an unexpected token without its offset.
+          const unknown=/"(?:[^"\\]|\\[\s\S])*"|[\s{}\[\],:]|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null|(.)/gy
+          let match,previous=''
+          if(offset)pos=Number(offset)
+          else while((match=unknown.exec(out))&&match[0]){
+            const token=match[0]
+            if(!token.trim())continue
+            // Edge can omit the offset for a missing value or an extra comma.
+            if(match[1]||(':,[{'.includes(previous)&&previous&&token===',')||
+               (previous===':'&&'}]'.includes(token))){pos=match.index;break}
+            previous=token
+          }
+        }
+        D.fail(e.code,near(start+pos))
       }
       D.assert(parts.length<=100,'count','1–100')
       out=''
     }
   }
-  if(depth||quote||fence||!parts.length)D.fail('json',at(raw.length))
+  if(depth||quote||fence)D.fail('cutImport',near(raw.length))
+  if(parts.length===fileStart)D.fail('noUnit',at(raw.length))
+  for(const [i,p] of parts.entries())if(p.error)D.fail('doubt','#'+(i+1)+' · '+(typeof p.error==='string'?p.error.slice(0,240):''))
+  // Batch is transport metadata only. A repeated number must have identical data,
+  // including answers and links. JSON object key order does not matter.
+  if(parts.some(p=>Object.hasOwn(p,'batch'))){
+    const byNumber=new Map(),total=parts[0].batch?.total
+    const same=(a,b)=>a===b||!!(a&&b&&typeof a==='object'&&typeof b==='object'
+      &&Array.isArray(a)===Array.isArray(b)&&Object.keys(a).length===Object.keys(b).length
+      &&Object.keys(a).every(k=>Object.hasOwn(b,k)&&same(a[k],b[k])))
+    for(const [i,p] of parts.entries()){
+      const b=p.batch,label='#'+(i+1)
+      D.assert(p.version===3&&b&&Object.keys(b).length===2&&Number.isInteger(total)&&total>=1&&total<=100
+        &&b.total===total&&Number.isInteger(b.index)&&b.index>=1&&b.index<=total,'batchNumber',label)
+      numbers.set(p,b.index)
+      delete p.batch
+      if(byNumber.has(b.index)){
+        D.assert(same(byNumber.get(b.index),p),'batchConflict','#'+b.index)
+        notes.set('batchDuplicate',(notes.get('batchDuplicate')||0)+1)
+      }else byNumber.set(b.index,p)
+    }
+    parts.length=0
+    const missing=[]
+    for(let i=1;i<=total;i++){
+      if(byNumber.has(i))parts.push(byNumber.get(i))
+      else missing.push(i)
+    }
+    if(missing.length){
+      if(!partial)D.fail('batchMissing',missing.join(', '))
+      notes.set('batchMissing',missing.join(', '))
+    }
+  }
+  // Keep the transport fields through duplicate comparison. They never enter the save.
+  checkBatchFacts(parts,numbers,notes)
   const first=parts[0]
-  if(first.error)D.fail('doubt',typeof first.error==='string'?first.error.slice(0,240):'')
+  origins.batch=numbers.get(first)||1
   // Only whitespace may be discarded automatically. Never truncate a title.
   for(const p of parts){
     if(typeof p.title==='string'&&[...p.title].length>40&&p.title.trim()&&[...p.title.trim()].length<=40&&!/[\x00-\x08\x0b-\x1f]/.test(p.title)){
@@ -315,23 +398,28 @@ function readUnits(raw,limit,notes){
   notes.set('merged',parts.length)
   const result={...first,questions:[],lessons:[]}
   for(const [i,p] of parts.entries()){
-    const label='#'+(i+1)
-    if(p.error)D.fail('doubt',label)
+    const batch=numbers.get(p)||i+1,label='batch['+batch+']'
     D.assert(p.id===first.id&&p.version===first.version&&p.subject===first.subject&&p.title===first.title,'batchMismatch',label)
     D.assert([2,3].includes(p.version)&&Array.isArray(p.questions)&&p.questions.length&&Array.isArray(p.lessons),'invalid',label)
     D.assert(Object.keys(p).every(k=>['id','version','title','subject','lessons','questions'].includes(k)),'batchMedia',label)
     const ids=new Map()
-    for(const q of p.questions){
-      D.assert(typeof q?.id==='string'&&/^[a-z][a-z0-9-]{0,47}$/.test(q.id),'id',label)
-      D.assert(!ids.has(q.id),'duplicate',label)
+    for(const [index,q] of p.questions.entries()){
+      const at=label+'.questions['+(index+1)+'].id'
+      origins.questions.push({batch,index:index+1})
+      D.assert(typeof q?.id==='string'&&/^[a-z][a-z0-9-]{0,47}$/.test(q.id),'id',at)
+      D.assert(!ids.has(q.id),'duplicate',at)
       ids.set(q.id,'q'+(result.questions.length+1))
       result.questions.push({...q,id:ids.get(q.id)})
     }
-    function link(k){D.assert(ids.has(k),'link',label);return ids.get(k)}
-    for(const l of p.lessons){
-      D.assert(l&&typeof l==='object','invalid',label)
-      l.check=link(l.check)
-      if(Array.isArray(l.pages))for(const s of l.pages)if(Array.isArray(s?.qids))s.qids=s.qids.map(link)
+    function link(k,at){D.assert(ids.has(k),'link',at);return ids.get(k)}
+    for(const [index,l] of p.lessons.entries()){
+      const at=label+'.lessons['+(index+1)+']'
+      origins.lessons.push({batch,index:index+1})
+      D.assert(l&&typeof l==='object','invalid',at)
+      l.check=link(l.check,at+'.check')
+      if(Array.isArray(l.pages))for(const [j,s] of l.pages.entries()){
+        if(Array.isArray(s?.qids))s.qids=s.qids.map(k=>link(k,at+'.pages['+(j+1)+'].qids'))
+      }
       result.lessons.push(l)
     }
   }
@@ -339,20 +427,152 @@ function readUnits(raw,limit,notes){
 }
 
 
+function checkBatchFacts(parts,numbers,notes){
+  const norm=s=>s.normalize('NFKC').toLowerCase().replace(/\s+/gu,'')
+  const seen=new Map(),conflicts=[],prices=[]
+  for(const p of parts){
+    if(!Object.hasOwn(p,'facts'))continue
+    const facts=p.facts,b=numbers.get(p),at='batch['+(b||1)+'].facts'
+    D.assert(b&&facts&&typeof facts==='object'&&!Array.isArray(facts)
+      &&Object.keys(facts).length>0&&Object.keys(facts).length<=64,'badFacts',at)
+    const keys=new Set()
+    for(const [name,value] of Object.entries(facts)){
+      // Metadata is never rendered as markup or stored with the unit.
+      D.assert(name.trim()&&name.length<=80&&typeof value==='string'&&value.trim()&&value.length<=360
+        &&!/[<>\u0000-\u001f\u007f]|https?:|javascript:|data:|www\./i.test(name+value),'badFacts',at)
+      const key=norm(name)
+      D.assert(!keys.has(key),'badFacts',at)
+      keys.add(key)
+      const prev=seen.get(key)
+      if(!prev)seen.set(key,{b,value})
+      else if(norm(prev.value)!==norm(value)&&conflicts.length<5)
+        conflicts.push(name+' (#'+prev.b+' '+prev.value.slice(0,90)+' ↔ #'+b+' '+value.slice(0,90)+')')
+    }
+    const rules=norm(Object.values(facts).join('；'))
+    // Only infer a price schedule for a single explicit, cumulative group discount.
+    const unit=[...rules.matchAll(/每([杯件份本個瓶])([1-9]\d{0,5})元/g)]
+    for(const m of rules.matchAll(/([1-9]\d{0,5})元\/([杯件份本個瓶])/g))unit.push([m[0],m[2],m[1]])
+    const sale=[...rules.matchAll(/每滿?([2-9二三四五六七八九])([杯件份本個瓶])折([1-9]\d{0,5})元/g)]
+    if(unit.length===1&&sale.length===1&&unit[0][1]===sale[0][2]&&/可累計/.test(rules)){
+      const price=+unit[0][2],group=+sale[0][1]||'零一二三四五六七八九'.indexOf(sale[0][1])
+      const bundle=price*group-Number(sale[0][3])
+      const samples=[]
+      if(Array.isArray(p.lessons))for(const l of p.lessons)if(Array.isArray(l?.example))samples.push(...l.example.slice(0,3))
+      if(Array.isArray(p.questions))for(const q of p.questions)samples.push(q?.stem)
+      for(const sample of samples){
+        if(bundle<=0||typeof sample!=='string'||sample.length>720)continue
+        for(const m of norm(sample).matchAll(/折(?:扣)?後(?:的)?(?:[\p{L}]{0,8}?)?(\d{1,9})元/gu)){
+          const amount=+m[1]
+          // Full groups plus 0 .. group-1 items. No need to enumerate every purchase.
+          if(!Array.from({length:group},(_,i)=>amount-i*price).some(n=>n>=0&&n%bundle===0))
+            prices.push('#'+b+' '+amount+' 元')
+        }
+      }
+    }
+    delete p.facts
+  }
+  if(conflicts.length)notes.set('factConflict',conflicts.join(' · '))
+  if(prices.length)notes.set('priceConflict',[...new Set(prices)].slice(0,5).join(' · '))
+}
+
+function checkAnswerOverlap(value,notes){
+  const norm=s=>s.normalize('NFKC').toLowerCase().replace(/[\s$，。、「」“”]/gu,'')
+  const prior=new Map(),hits=new Set()
+  for(const [i,q] of value.questions.entries()){
+    const origin=notes.origins?.questions[i]
+    const where='#'+(origin?.batch||notes.origins?.batch||1)+' / '+(origin?'q'+origin.index:q.id)
+    const stem=norm(q.stem)
+    const answers=q.options.length?[...q.answer].map(a=>q.options[a.charCodeAt(0)-65]):[q.answer,...(q.accept||[])]
+    const figures=(q.images||[]).join('/')||q.stem.match(/[■◧▲●★◆]{2,}/g)?.join('/')
+    const previous=prior.get(figures)||new Set()
+    for(const answer of answers){
+      const a=norm(answer)
+      if(!a)continue
+      const numeric=/^[+−-]?\d+(?:\.\d+)?$/.test(a)
+      const inStem=numeric?[...stem.matchAll(/[+−-]?\d+(?:\.\d+)?/g)].some(m=>m[0]===a):
+        (a.length>=2||/\p{Script=Han}/u.test(a))&&stem.includes(a)
+      if(inStem&&q.type!=='tf')hits.add(where)
+      if(figures&&previous.has(a))hits.add(where)
+      if(figures&&value.lessons.some(l=>l.example.some(e=>norm(e).includes(a)&&(!numeric||/[=＝答得為]/.test(e)))))
+        hits.add(where)
+    }
+    if(figures){
+      for(const answer of answers)previous.add(norm(answer))
+      prior.set(figures,previous)
+    }
+  }
+  if(hits.size)notes.set('answerOverlap',[...hits].slice(0,8).join(' · '))
+}
+function importWarnings(notes){
+  return ['factConflict','priceConflict','answerOverlap'].filter(k=>notes.has(k))
+    .map(k=>t(k)+' '+notes.get(k)).join(' · ')
+}
+
+// Validate with the unchanged engine. Extra probes explain failures only, never
+// replace the original object or authorize a partial commit.
+function validateImport(value,notes){
+  try{D.validate(value)}
+  catch(error){
+    const issues=error.issues=[]
+    function record(e,path){
+      const m=path.match(/^(questions|lessons)\[(\d+)\](.*)$/)
+      if(!m)return
+      const [,kind,n,tail]=m,origins=notes.origins
+      const {batch,index}=origins?.[kind]?.[n-1]||{batch:origins?.batch||1,index:+n}
+      const q=value[kind][n-1]
+      let field=tail.split(' ')[0]
+      if(!field&&kind==='questions'){
+        if(e.code==='answer')field='.answer'
+        if(e.code==='same')field='.options'
+        if(e.code==='duplicate')field='.id / stem'
+        if(e.code==='count'&&Array.isArray(q?.options)){
+          const choice=['single','multi','tf'].includes(q.type)
+          const min=value.version===2?4:choice?2:0,max=value.version===2?4:q.type==='tf'?2:choice?8:0
+          field=q.options.length<min||q.options.length>max?'.options':
+            !Array.isArray(q.feedback)||q.feedback.length!==q.options.length?'.feedback':'.steps'
+        }
+      }
+      const at='batch['+batch+'].'+kind+'['+index+']'+field
+      issues.push({code:e.code,at,answer:e.code==='answer'&&typeof q?.answer==='string'?q.answer.slice(0,12):'',count:q?.options?.length})
+    }
+    record(error,error.at||'')
+    const first=error.at?.match(/^questions\[(\d+)\]/)
+    if(first&&value.questions.length<=100&&!value.media?.length){
+      for(let i=+first[1];i<value.questions.length&&issues.length<3;i++){
+        try{D.validate({...value,lessons:[],questions:[value.questions[i]]})}
+        catch(e){if(e.code!=='link')record(e,e.at.replace(/^questions\[1\]/,'questions['+(i+1)+']'))}
+      }
+    }
+    throw error
+  }
+  if(notes)checkAnswerOverlap(value,notes)
+  return value
+}
+function importMessage(error){
+  if(error.code==='batchMissing')return t('batchMissing').replace('%',error.at)
+  const list=error.issues?.length?error.issues:[error]
+  return list.map(e=>{
+    const at=(e.at||'').replace(/^batch\[(\d+)\](?:\.(questions|lessons)\[(\d+)\])?\.?/,(_,b,k,i)=>
+      t('batchAt').replace('%',b)+' '+(k?t(k==='questions'?'questionAt':'lessonAt').replace('%',i)+' ':''))
+    const reason=e.answer&&Number.isInteger(e.count)?t('answerAt').replace('%a',()=>e.answer).replace('%n',e.count):t(e.code||'invalid')
+    return (at?at+' · ':'')+reason
+  }).join(' / ')
+}
+
 function ingest(restore){
   const notes=new Map()
-  const changes=()=>Array.from(notes,([k,v])=>t(k)+' '+v).join(' · ')
+  const changes=()=>Array.from(notes,([k,v])=>k==='batchMissing'?t(k).replace('%',v):t(k)+' '+v).join(' · ')
 
-  main.innerHTML='<section>'+title(restore?'restore':'import')+'<label>'+t('pick')+'<input id="file" type="file" accept=".json,.txt,application/json,text/plain"></label>'+
+  main.innerHTML='<section>'+title(restore?'restore':'import')+'<label>'+t(restore?'pick':'pickMany')+'<input id="file" type="file" '+(restore?'':'multiple ')+'accept=".json,.txt,application/json,text/plain"></label>'+
     (restore?'':'<label>'+t('addMedia')+'<input id="extras" type="file" multiple accept=".png,.jpg,.jpeg,.wav,.mp3"></label>')+
-    '<label>'+t('paste')+'<textarea id="raw" rows="6" spellcheck="false"></textarea></label>'+row(btn('preview','preview','primary'),btn('cancel','back'))+
+    '<label>'+t(restore?'pasteBackup':'paste')+'<textarea id="raw" rows="6" spellcheck="false"></textarea></label>'+row(btn('preview','preview','primary'),btn('cancel','back'))+
     '<div role="alert" id="error" class="bad"></div></section><div id="preview"></div>'
   const limit=restore?Vault.limit:1048576
   const reset=()=>{notes.clear();$('#preview').replaceChildren();$('#error').textContent=''}
-  const issue=e=>{$('#error').textContent=(changes()?changes()+' · ':'')+(e.at?e.at+' · ':'')+t(e.code||'invalid')}
+  const issue=e=>{$('#error').textContent=importMessage(e)}
   const area=$('#raw')
   function checkUnit(value){
-    try{D.validate(value)}
+    try{validateImport(value,notes)}
     catch(e){
       if(e.code!=='text'||e.at!=='title'||typeof value.title!=='string'||[...value.title].length<=40)throw e
       const label=document.createElement('label'),input=document.createElement('input'),apply=document.createElement('button')
@@ -363,7 +583,7 @@ function ingest(restore){
       apply.onclick=()=>{
         const edited=JSON.stringify({...value,title:input.value})
         if(D.size(edited)>limit){issue({code:'large'});return}
-        area.value=edited
+        boundaries.clear();area.value=edited
         $('#preview').replaceChildren()
         $('#error').textContent=''
         preview(true)
@@ -375,15 +595,19 @@ function ingest(restore){
     }
     return true
   }
-  area.oninput=reset
-  $('#file').onchange=e=>loadFile(e.target.files[0])
-  if(restore&&arg instanceof File)loadFile(arg)
+  let revision=0,partial=false
+  const boundaries=new Set()
+  function changed(){revision++;partial=false;boundaries.clear();reset()}
+  const read=()=>readUnits(area.value,limit,notes,boundaries,partial)
+  area.oninput=changed
+  $('#file').onchange=e=>loadFiles(Array.from(e.target.files))
+  if(restore&&arg instanceof File)loadFiles([arg])
   if(!restore)$('#extras').onchange=async e=>{
     const input=e.target,files=Array.from(input.files),source=area.value
     reset();input.value=''
     if(!files.length)return
     try{
-      const value=readUnits(source,limit,notes)
+      const value=read(),ticket=++revision
       D.assert(value?.version===3,'v3media')
       value.media??=[]
       D.assert(Array.isArray(value.media)&&files.length<=16&&files.reduce((n,f)=>n+f.size,0)<=limit,'large')
@@ -397,48 +621,41 @@ function ingest(restore){
         for(let i=0;i<data.length;i+=16384)binary+=String.fromCharCode(...data.subarray(i,i+16384))
         value.media.push({id,mime,base64:btoa(binary)})
       }
-      if(!area.isConnected||area.value!==source)return
+      if(!area.isConnected||revision!==ticket||area.value!==source)return
       const next=JSON.stringify(value)
       D.assert(D.size(next)<=limit,'large')
       if(!checkUnit(value))return
-      area.value=next;preview(true)
+      boundaries.clear();area.value=next;preview(true)
     }catch(error){issue(error)}
   }
-  async function decodeMedia(units){
-    for(const u of units)for(const m of u.media||[]){
-      const blob=new Blob([Uint8Array.from(atob(m.base64),c=>c.charCodeAt(0))],{type:m.mime})
-      try{
-        if(m.mime.startsWith('image/')){
-          const image=await createImageBitmap(blob)
-          image.close()
-        }else{
-          const url=URL.createObjectURL(blob),audio=new Audio()
-          try{
-            await new Promise((resolve,reject)=>{
-              const timer=setTimeout(reject,8000)
-              audio.onloadedmetadata=()=>{clearTimeout(timer);Number.isFinite(audio.duration)&&audio.duration>0?resolve():reject()}
-              audio.onerror=()=>{clearTimeout(timer);reject()}
-              audio.preload='metadata';audio.src=url
-            })
-          }finally{audio.removeAttribute('src');URL.revokeObjectURL(url)}
-        }
-      }catch{D.fail('badMedia',m.id)}
-    }
-  }
-  async function loadFile(file){
-    reset();area.value=''
-    if(!file)return
+  async function loadFiles(files){
+    if(!files.length)return
+    changed()
+    area.value=''
+    const ticket=revision
     try{
-      D.assert(file.size<=limit,'large')
-      const content=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())
-      if(area.isConnected){area.value=content;preview()}
-    }catch(error){issue(error)}
+      D.assert(files.length<=(restore?1:100)&&files.reduce((n,f)=>n+f.size,0)<=limit,'large')
+      const contents=[]
+      for(const file of files){
+        const data=await file.arrayBuffer()
+        if(!area.isConnected||ticket!==revision)return
+        try{contents.push(new TextDecoder('utf-8',{fatal:true}).decode(data).replace(/\r\n?/g,'\n'))}
+        catch{D.fail('json','#'+(contents.length+1))}
+      }
+      let offset=0
+      for(const part of contents.slice(0,-1)){
+        offset+=part.length
+        boundaries.add(offset++)
+      }
+      area.value=contents.join('\n')
+      preview()
+    }catch(error){if(ticket===revision)issue(error)}
   }
   $('[data-action=preview]').onclick=preview
   function preview(keepNotes){
     if(keepNotes!==true)reset()
     try{
-      const value=restore?D.parse(area.value,limit):readUnits(area.value,limit,notes)
+      const value=restore?D.parse(area.value,limit):read()
       const box=$('#preview')
       let candidate
       if(restore){
@@ -482,21 +699,30 @@ function ingest(restore){
           }
           else{state=candidate;await save()}
           go(restore?'camp':'library')
+          if(!restore)notify('reviewHint')
         }catch(error){e.target.disabled=false;issue(error)}
       }
       box.scrollIntoView({block:'nearest'})
-    }catch(e){issue(e)}
+    }catch(e){
+      issue(e)
+      if(!restore&&e.code==='batchMissing'){
+        const only=document.createElement('button')
+        only.textContent=t('batchPartial')
+        only.onclick=()=>{partial=true;preview()}
+        $('#preview').replaceChildren(only)
+      }
+    }
   }
 }
 function prompts(){
-  main.innerHTML='<section>'+title('prompt')+'<p>'+t('promptHelp')+'</p>'+opts('mode',['lesson','bank','explain','source','rich'],'lesson')+
-  '<textarea id="promptText" rows="13" aria-label="'+t('prompt')+'"></textarea>'+row(btn('copy','copy','primary'),btn('import'),btn('library'))+'</section>'
+  main.innerHTML='<section>'+title('prompt')+'<p>'+t('promptHelp')+'</p><p class="muted">'+t('mLimits')+' '+t('mReview')+'</p>'+opts('mode',['lesson','bank','explain','source','rich','reviewMode'],'lesson')+
+  '<details><summary>'+t('mFull')+'</summary><textarea id="promptText" rows="13" aria-label="'+t('prompt')+'"></textarea></details>'+row(btn('copy','copy','primary'),btn('import'),btn('library'))+'</section>'
   const box=$('#promptText')
   function update(){
-    box.value=Prompts[$('#mode').value+['','-en','-ja'][lang]]
+    box.value=$('#mode').value==='reviewMode'?ReviewPrompts[lang]:Prompts[$('#mode').value+['','-en','-ja'][lang]]
   }
   $('#mode').onchange=update;update()
-  $('[data-action=copy]').onclick=async()=>{try{await navigator.clipboard.writeText(box.value);notify('copied')}catch{box.select();notify('manual')}}
+  $('[data-action=copy]').onclick=async()=>{try{await navigator.clipboard.writeText(box.value);notify('copied')}catch{box.closest('details').open=true;box.select();notify('manual')}}
 }
 const tutor={url:'',model:'',key:''}
 function forget(){aiAbort?.abort();tutor.key='';tutor.url='';tutor.model='';if($('#key'))$('#key').value=''}
@@ -635,7 +861,8 @@ addEventListener('DOMContentLoaded',async()=>{state=await Vault.open();await Lin
   if(location.search==='?demo=1'){
     personal=state;state=Vault.fresh();state.units=[Adventure.random()]
   }
-  screen=location.hash==='#library'||Vault.rescue()||Links.needsFile()||Links.missing(true).length?'camp':'adventure'
+  screen=location.hash==='#quick'||Vault.rescue()?'camp':'adventure'
+  if(screen==='adventure'&&location.hash==='#library')arg={route:'library'}
   render()})
 
 // This bridge never exposes the API key to a frame. Proxy use is opt-in for this tab.
@@ -666,3 +893,25 @@ window.Tutor=(()=>{
 })()
 window.addEventListener('pagehide',Adventure.flushInk)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)Adventure.flushInk()})
+
+async function decodeMedia(units){
+  for(const u of units)for(const m of u.media||[]){
+    const blob=new Blob([Uint8Array.from(atob(m.base64),c=>c.charCodeAt(0))],{type:m.mime})
+    try{
+      if(m.mime.startsWith('image/')){
+        const image=await createImageBitmap(blob)
+        image.close()
+      }else{
+        const url=URL.createObjectURL(blob),audio=new Audio()
+        try{
+          await new Promise((resolve,reject)=>{
+            const timer=setTimeout(reject,8000)
+            audio.onloadedmetadata=()=>{clearTimeout(timer);Number.isFinite(audio.duration)&&audio.duration>0?resolve():reject()}
+            audio.onerror=()=>{clearTimeout(timer);reject()}
+            audio.preload='metadata';audio.src=url
+          })
+        }finally{audio.removeAttribute('src');URL.revokeObjectURL(url)}
+      }
+    }catch{D.fail('badMedia',m.id)}
+  }
+}

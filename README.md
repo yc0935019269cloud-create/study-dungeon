@@ -1,5 +1,7 @@
 # 刷框架 · Study Dungeon · 学習ダンジョン
 
+[3.4.0 發布頁 · Release · リリース](https://github.com/yc0935019269cloud-create/study-dungeon/releases/tag/v3.4.0) · [3.4.0 更新說明 · Release notes · 更新情報](CHANGELOG.md)
+
 ## 作者與原創
 
 **蘇白**於 2026-09-27 首次提交自行構想、設計與開發的[刷題地牢（Study Dungeon）](https://github.com/yc0935019269cloud-create/xuece-quiz-framework-test-1)。[刷框架](https://github.com/yc0935019269cloud-create/study-dungeon)是其開源空白框架版本，於 2026-12-18 首次提交。
@@ -14,36 +16,71 @@
 
 **把自己的練習題帶進地牢。選職業、養夥伴，用答題和技能挑戰三章深淵。**
 
-![遊戲內營地，顯示玩家角色、夥伴、篝火、池塘與功能選單](docs/camp.png)
+![3.4.0 新玩家營地，並列「先玩三題」與「用自己的題」](docs/camp.png)
 
-**3.3.0**　到「素材與存檔 → 製作教材」複製繁中、英文或日文提示詞，可生成多題型教材與詳解。長文可分批產生，再一起貼上匯入。[分批與媒體說明](docs/多媒體單元.md)
+**3.4.0**　到「☰ → 教材 → 新增教材」複製繁中、英文或日文提示詞，可生成多題型教材與詳解。先保存計畫，逐次回「下一批」。中斷時可在新對話貼上完整計畫與「續做第 3 批」（換成需要的批號），嘗試接續。[分批與媒體說明](docs/多媒體單元.md)
 
-**生成內容請人工核對**，尤其是來源、答案、推理和公式適用條件。匯入器只檢查格式。
+免費版可能要求登入，並限制使用次數或讀圖能力。
+
+**AI 可能教錯**，重要內容請對照課本，也可以在第 3 步用「第二遍核對」複查。匯入器驗證格式並提示部分矛盾與洩題線索，仍可能漏判。
 
 ### 開始使用
 
-1. 直接開啟網站或解壓後雙擊 **index.html**。第一次先挑選夥伴。預設題庫為空，可在「設定與存檔」選「隨機試玩」。試玩只在當次執行，不更動個人庫。
-2. 在營地選「AI 提示詞」，選教材、題庫、詳解或依原文出題。複製給慣用的 AI，填入欄位，請它只回 JSON。交給第三方前先移除個資並確認使用權。回到「導入素材」貼回或選檔，確認內容再匯入。格式通過仍需人工核對答案和來源。
-3. 從 ☰ 開啟「素材與存檔」。題量大時選 **連結本機教材**。選資料夾或檔案、核對清單，再按「開啟並記住來源」。下次按「重新讀取」，必要時重新授權。這個模式只讀，保留來源權限、內容識別碼與進度，題文只在當次記憶體。建議 Chrome／Edge，無法保存權限時可重選資料夾。原檔改名或搬移後選回相同內容即可，修改內容會視為新版本。請另行保留原檔。
-4. 匯入後按 ⌂ 回營地。營地選自由遠征、冒險地圖或深淵遠征。職業技能從 2 級起每兩級開一招。右上角 ☰ 可切換繁中、英文、日文，地牢內同步切換，題幹、選項和詳解保留原文。部分英日文字為機器翻譯初稿，尚待逐句校對。快速練習保留獨立的角色與魂晶。
-5. 數學、物理自動開紙，也能手動開啟。每一筆都會重啟職業攻擊姿勢與武器效果，快速連寫時合併長特效與聲音。筆擊模式下每筆造成攻擊力 2% 傷害，50 筆反擊一次。本題有筆擊時正解主擊為 100% 並補回本題筆傷，其他技能和夥伴效果另計。回營地可續打。若要換瀏覽器、網站或清除資料，先下載備份。還原前會驗證進度，並自動留存上一次還原前的資料，可按「下載還原前備份」。遠征數值缺損時會拒絕還原，原進度保留。若遊戲暫停存檔，可從上方警示直接下載還原前備份。連結式教材仍須重選原檔。教材改版時可重新連結原版，或只放棄該趟，保留養成和答題紀錄。
-6. 支援 v2 純文字四選一及 [v3 多題型、互動教材與媒體](docs/多媒體單元.md)，每包最多 20 課、100 題與 1 MiB。公式可用美元符號包住 LaTeX，JSON 內反斜線需跳脫。單題 subject 優先於單元，可用 math、physics、other 或 auto。自動猜測可能誤判。連結來源限最近一個，最多 2,000 個 JSON、128 MiB、50,000 題。副本模式教材總計 16 MiB，包含遊戲進度的整份備份上限 24 MiB。
+1. 直接開啟網站或解壓後雙擊 **index.html**。首次選好夥伴，點「先玩三題」挑戰三道高中物理，或點「用自己的題」新增教材。試玩可立即重試，不寫入個人進度。
+2. 在「新增教材」選任務並貼上去除個資的筆記。複製提示詞交給慣用的 AI，先核對大綱，再逐次回「下一批」。把整段教材回覆貼回第 3 步或選檔，核對後選「開始學習」或「直接刷題」。草稿保存在這個瀏覽器，新增成功時清除。
+3. 從 ☰ 開啟「教材」。題量大時選 **連結電腦裡的教材資料夾**。選資料夾或檔案、核對清單，再按「開啟並記住來源」。下次按「重新讀取」，必要時重新授權。這個模式只讀，保留來源權限、內容識別碼與進度，題文只在當次記憶體。建議 Chrome／Edge，無法保存權限時可重選資料夾。原檔改名或搬移後選回相同內容即可，修改內容會視為新版本。請另行保留原檔。
+4. 匯入後按 ⌂ 回營地。營地選自由遠征、冒險地圖或深淵遠征。職業技能從 2 級起每兩級開一招。右上角 ☰ 可切換繁中、英文、日文，地牢內同步切換，題幹、選項和詳解保留原文。部分英日文字為機器翻譯初稿，尚待逐句校對。「設定與存檔 → 進階 → 舊版快速練習」保留獨立的角色與魂晶。
+5. **計算紙**　一般數學、物理戰鬥會自動開紙，也能從 ☰ 手動開啟。拖曳標題列移動，拖曳邊緣或角落縮放，按「停靠」恢復位置和大小。每一筆都會重啟職業攻擊姿勢與武器效果，快速連寫時合併長特效與聲音。筆擊模式下每筆造成攻擊力 2% 傷害，50 筆反擊一次。本題有筆擊時正解主擊為 100% 並補回本題筆傷，其他技能和夥伴效果另計。回營地可續打。
+6. **備份與還原**　換瀏覽器、網站或清除資料前，到 ☰ → 設定與存檔 → 下載備份。在新裝置選「還原備份」，選取備份檔，核對後再確認。還原前會驗證進度，並自動留存上一次還原前的資料，可按「下載還原前備份」。遠征數值缺損時會拒絕還原，原進度保留。若遊戲暫停存檔，可從上方警示直接下載還原前備份。連結式教材仍須重選原檔。教材改版時可重新連結原版，或只放棄該趟，保留養成和答題紀錄。
+7. 支援 v2 純文字四選一及 [v3 多題型、互動教材與媒體](docs/多媒體單元.md)，每包最多 20 課、100 題與 1 MiB。公式可用美元符號包住 LaTeX，JSON 內反斜線需跳脫。單題 subject 優先於單元，可用 math、physics、other 或 auto。自動猜測可能誤判。連結來源限最近一個，最多 2,000 個 JSON、128 MiB、50,000 題。副本模式教材總計 16 MiB，包含遊戲進度的整份備份上限 24 MiB。
 
 ### English
 
-Unzip and open **index.html**. Choose EN and a companion. Use **AI Prompts** at camp to create material, then **Import materials**. For larger collections, open ☰ → **Materials & saves** → **Link local materials**. Keep linked files separately. Chrome or Edge is recommended.
+Unzip and open **index.html**. Choose EN and a companion. On your first visit, select **Try 3 questions** for a physics trial or **Use my questions** to add materials. You can retry immediately. Trial answers are not saved.
 
-Use **Free expedition** for a short run or **Abyss expedition** for three chapters. Switch languages in ☰. Questions stay in their original language. Some translations are drafts. Back up before switching devices. The local tutor downloads a 429 MB model on first use. Personal API proxies and YouTube are optional.
+Open ☰ → **Materials** → **Add materials**.
+
+1. Choose a task and paste notes without personal details.
+2. Copy the prompt to your AI chat, save the outline and reply “Next batch” each time. If interrupted, try resuming in a new chat with the plan, source and images.
+3. Paste the replies, check the preview and start a lesson or quiz.
+
+For larger collections choose **Link a local folder**. Keep linked files separately. Chrome or Edge is recommended.
+
+Free access may require sign-in and limit requests or image reading. AI can make mistakes, so check key points against your textbook and try **Second review** in step 3.
+
+Use **Free expedition** for a short run or **Abyss expedition** for three chapters. Switch languages in ☰. Questions stay in their original language. Some translations are drafts.
+
+**Scratchpad** opens from ☰. Drag its title bar to move it, drag an edge or corner to resize it, and select Dock to reset.
+
+**Backups** stay on your device. Before switching devices, choose ☰ → Settings & saves → Download backup. Select Restore backup, pick the file, review and confirm. Download pre-restore save lets you recover the previous state.
+
+The local tutor downloads a 429 MB model on first use. Personal API proxies and YouTube are optional.
 
 ### 日本語
 
-解凍後に **index.html** を開き、JA と仲間を選びます。キャンプの「AI プロンプト」で教材を準備し、「教材を追加」で読み込みます。大きな教材は ☰ の「教材とセーブ」からフォルダーを連携してください。原本は別に保管してください。
+解凍後に **index.html** を開き、JA と仲間を選びます。初回は「まずは3問」で高校物理を体験するか、「自分の問題で」で教材を追加できます。体験中はすぐに解き直せます。解答は保存されません。
 
-自由遠征で短い冒険、深淵遠征で全3章を楽しめます。☰ から言語を変更できます。問題と解説は原文のままです。一部の翻訳は校正中です。端末変更前にバックアップしてください。端末内 AI は初回のみ約429 MBをダウンロードします。
+☰ →「教材」→「教材を追加」を開きます。
+
+1. 課題を選び、個人情報を除いたノートを貼ります。
+2. 指示文をコピーして AI に渡し、目次を保存して毎回「次のバッチ」と返信します。中断時は保存した計画を別の会話に貼って再開を試してください。
+3. 回答を貼り、内容を確認して学習か演習を始めます。
+
+大きな教材は「教材」からフォルダーを連携してください。原本は別に保管してください。
+
+無料版ではログインが必要な場合や、回数・画像の読み取りに制限がある場合があります。AI も間違えるので、大切な点は教科書と照らし合わせ、手順 3 の「再チェック」も活用してください。
+
+自由遠征で短い冒険、深淵遠征で全3章を楽しめます。☰ から言語を変更できます。問題と解説は原文のままです。一部の翻訳は校正中です。
+
+**計算用紙** は ☰ から開けます。タイトルバーをドラッグして移動し、辺や角でサイズを調整します。「固定」で元に戻せます。
+
+**バックアップと復元**　端末変更前に ☰ →「設定とセーブ」→「バックアップを保存」を選択。「バックアップを復元」でファイルを選び、内容を確認して復元します。「復元前のデータを保存」で直前の状態も取り出せます。連携した元ファイルは別に保管してください。
+
+端末内 AI は初回のみ約429 MBをダウンロードします。
 
 ### 隱私與音訊
 
-- ☰ 可開啟 AI 助教、素材與存檔、計算機、計算紙、音樂、設定及語言。預設助教免登入與金鑰，首次送出需連線下載約 429 MB。模型在本機運算，輸出請核對。另可在設定改用自己的 HTTPS 代理，送出前確認內容與費用。詳見 [助教選擇、授權及隱私](docs/AI.md)。
+- ☰ 可開啟 AI 助教、教材、計算機、計算紙、音樂、設定及語言。預設助教免登入與金鑰，首次送出需連線下載約 429 MB。模型在本機運算，輸出請核對。另可在設定改用自己的 HTTPS 代理，送出前確認內容與費用。詳見 [助教選擇、授權及隱私](docs/AI.md)。
 - 內建 8-bit 音效、四種實錄環境聲、14 首 CC0 配樂。若需 YouTube 官方嵌入，使用 Python 3.10+ 執行 `python tools/site.py`，開啟 http://127.0.0.1:8765/ 。不要直接架設整個工作目錄。雙擊檔案、未設定隔離播放器的網站、離線或嵌入失敗時改用內建音樂。請見 [播放條款與來源](docs/MUSIC.md)。
 - 公開網站見儲存庫的 About 連結，離線版見 Releases。從原始碼執行 `python tools/site.py --zip` 可產生 dist/study-dungeon.zip。參與開發請先看 [同步](docs/ENGINE.md) 與 [測試](docs/TESTING.md)。架站另見 [Pages 雙站設定](docs/PAGES.md)。提交修正須附合成重現資料和測試。安全問題請以私密管道聯絡維護者，不公開私人資料。
 - [玩法與 40 技能](docs/玩法對照表.md) · [格式](docs/unit.schema.json) · [授權](LICENSE) · [聲明](NOTICE) · [美術](docs/ART_PROVENANCE.md) · [清冊](docs/ASSETS.tsv)

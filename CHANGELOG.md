@@ -1,0 +1,34 @@
+# Study Dungeon 3.4.0 · 刷題地牢 · 学習ダンジョン
+
+[3.4.0 發布頁 · Release · リリース](https://github.com/yc0935019269cloud-create/study-dungeon/releases/tag/v3.4.0) · [離線下載 · Offline · オフライン版](https://github.com/yc0935019269cloud-create/study-dungeon/releases/download/v3.4.0/study-dungeon.zip)
+
+## 繁體中文
+
+- **先玩三題**　第一次選好夥伴，就能挑戰三題高中物理。答錯可立即重試，每個選項都有解釋。試玩不影響個人進度。
+- **新增教材**　在營地選「用自己的題」，或開啟 ☰ → 教材 → 新增教材。選任務並貼筆記、複製提示詞給 AI、貼回教材，三步就能開始學習或直接刷題。
+- **分批與核對**　保留完整大綱，每次回「下一批」。中斷時可把計畫、原文和圖片貼到新對話，指定批號嘗試接續。免費或訪客模式可能要求登入，限制次數或讀圖能力。AI 可能教錯，請對照課本，也可在第 3 步用「第二遍核對」。
+- **計算紙**　拖曳標題列移動，拖曳邊緣或角落縮放，按「停靠」恢復預設位置與大小。
+
+換裝置或升級前，請在 ☰ → 設定與存檔下載備份。還原時選「還原備份」，確認內容再套用。連結的教材須另存原檔。
+
+## English
+
+- **Try 3 questions** after choosing a companion. Each physics question explains all four options. Retry immediately without changing your personal progress.
+- **Add materials** via ☰ → Materials. Choose a task and add notes, copy the prompt into your AI chat, then paste the reply to start a lesson or quiz.
+- **Batches and review**. Save the outline and reply “Next batch”. If interrupted, try providing the plan, source and images in a new chat and asking for a specific batch. Free or guest access may require sign-in and limit requests or image reading. AI can make mistakes, so check your textbook and try Second review in step 3.
+- **Scratchpad**. Drag the title bar to move, drag edges or corners to resize, and select Dock to reset.
+
+Before upgrading or switching devices, use ☰ → Settings & saves → Download backup. Choose Restore backup and confirm the contents to restore. Keep linked files separately.
+
+## 日本語
+
+- **まずは3問**　仲間を選んだら高校物理に挑戦。全選択肢に解説があり、すぐに解き直せます。体験中の解答は個人の進捗に影響しません。
+- **教材を追加**　☰ → 教材から、課題を選んでノートを貼り、指示文を AI に渡し、回答を貼り付けると学習や演習を始められます。
+- **分割と再チェック**　計画を保存し、毎回「次のバッチ」と返信します。中断したら新しい会話で計画・原文・画像を添え、回を指定して再開を試してください。無料版ではログインが必要な場合や、利用回数・画像の読み取りに制限がある場合があります。AI も間違えるので教科書と照合し、手順 3 の「再チェック」も活用してください。
+- **計算用紙**　タイトルバーをドラッグして移動し、辺や角をドラッグしてサイズを変更できます。「固定」で元の位置とサイズに戻せます。
+
+更新・機種変更前に ☰ → 設定とセーブ → バックアップを保存。「バックアップを復元」で内容を確認してから復元してください。連携した元ファイルは別に保管してください。
+
+---
+
+**蘇白 · Apache-2.0**　一般玩家請下載 `study-dungeon.zip`，解壓後開啟 `index.html`。其他四包供開發與架站使用。 / Players can unzip `study-dungeon.zip` and open `index.html`. / プレイするには `study-dungeon.zip` を解凍して `index.html` を開いてください。

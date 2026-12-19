@@ -1,12 +1,14 @@
-"""Operate the real toolbar and its dedicated material-management route."""
+"""Use the explicit classic practice route for legacy save and progression tests."""
 def manager(url):
- return url+'#library'
+ return url+'#quick'
 
 def action(page,name):
  if name=='camp' and page.locator('#adventure').count():
   game=page.frame_locator('#adventure')
   game.locator('#toolBtn').click()
-  game.locator('#libraryMini').click()
+  game.locator('#setMini').click()
+  game.locator('details:has(#quickStyle) summary').click()
+  game.locator('#quickStyle').click()
   page.wait_for_selector('[data-action=camp]')
   return
  target=page.locator('[data-action="'+name+'"]').first

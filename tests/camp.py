@@ -28,7 +28,9 @@ with sync_playwright() as pl,tempfile.TemporaryDirectory() as td:
    frame()
    assert f.evaluate('!QB.questions.length&&!LEARN.packs.length')
    f.click('.modal .gold');f.wait_for_selector('#camp')
-   menu('libraryMini');act('import');p.fill('#raw',json.dumps(unit));act('preview');act('commit');act('adventure')
+   menu('libraryMini');f.click('[data-m=add]');f.click('[data-m=direct]');f.fill('#raw',json.dumps(unit));f.click('[data-m=learn]')
+   p.frame_locator('#adventure').locator('#lpNext').wait_for()
+   p.frame_locator('#adventure').locator('#btnHome').click()
    frame();f.click('[data-go=learn]');f.wait_for_selector('#learnBody')
    f.click('[data-pack]');f.click('[data-play="0"]')
    f.click('#lpNext');f.click('#lpNext');f.click('#exAll');f.click('#lpNext')
@@ -37,7 +39,14 @@ with sync_playwright() as pl,tempfile.TemporaryDirectory() as td:
    f.click('#lpNext')
    print(w,'learning',f.locator('#screen').inner_text()[:125],err,flush=True)
    f.wait_for_function('()=>LEARN_UI.exportData().stat.lessons===1',timeout=4400)
-   f.click('#btnHome');menu('setMini')
+   f.click('#btnHome')
+   assert f.locator('.m-guide').inner_text().count('✓')==2
+   f.click('.m-guide [data-quick=free]');f.click('#go')
+   f.wait_for_selector('#qpanel')
+   if f.locator('.modal button.red').count():f.click('.modal button.red')
+   f.click('#btnHome');p.evaluate('()=>Vault.flush()');p.reload();frame()
+   f.wait_for_selector('#camp');assert not f.locator('.m-guide').count()
+   menu('setMini')
    assert f.locator('#provider').input_value()=='local'
    f.click('#s1')
    setting=f.evaluate('Store.settings.autoExplain')
@@ -45,8 +54,9 @@ with sync_playwright() as pl,tempfile.TemporaryDirectory() as td:
    path=Path(td)/'export.json';saved.value.save_as(path)
    assert json.loads(json.loads(path.read_bytes())['realm']['qg_realm_learn'])['stat']['lessons']==1
    f.locator('#im').set_input_files(path);p.wait_for_timeout(350)
-   act('commit')
-   p.wait_for_selector('[data-action=restore]');act('adventure');frame()
+   f.click('[data-m=restore]')
+   p.frame_locator('#adventure').locator('#materials').wait_for(state='detached')
+   p.frame_locator('#adventure').locator('#im').wait_for(state='attached');frame()
    assert f.evaluate('LEARN_UI.exportData().stat.lessons===1 && Store.profile.stats.answered>=1')
    assert f.evaluate('Store.settings.autoExplain')==setting
    menu('btnSound');f.wait_for_selector('#volPop');assert f.evaluate("VOL.get('music')===0.5 && VOL.get('sfx')===0.6")

@@ -231,6 +231,7 @@ const RunUI = (() => {
       </div>`;
     bindSide(scr(), true);
     pinStage();
+    if(parent.Adventure.trial)return window.playTrial(R,updateHud,playEvents);
     updateHud();
     renderSkills();
     renderQuestion();

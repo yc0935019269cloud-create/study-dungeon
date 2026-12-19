@@ -49,15 +49,14 @@ with sync_playwright()as pl:
   def shot(n):p.screenshot(path=out/f'{width}-{n}.png')
   try:
    frame();f.click('.modal .gold');f.wait_for_selector('#camp')
-   menu('libraryMini');act('import')
+   menu('libraryMini');f.click('[data-m=add]');f.click('[data-m=direct]')
    if width==390:
-    p.fill('#raw',raw);act('preview')
+    f.fill('#raw',raw)
    else:
-    p.fill('#raw',json.dumps(dict(unit,media=[])))
-    p.set_input_files('#extras',[dict(name='chart.png',mimeType='image/png',buffer=png),dict(name='tone.wav',mimeType='audio/wav',buffer=buf.getvalue())])
-    p.wait_for_selector('[data-action=commit]')
-   if not p.locator('[data-action=commit]').count():print(p.locator('main').inner_text()[-220:])
-   act('commit');act('learn:colors');frame();f.click('[data-play="0"]')
+    f.fill('#raw',json.dumps(dict(unit,media=[])))
+    f.set_input_files('#extras',[dict(name='chart.png',mimeType='image/png',buffer=png),dict(name='tone.wav',mimeType='audio/wav',buffer=buf.getvalue())])
+    f.wait_for_selector('[data-m=learn]')
+   f.click('[data-m=learn]');p.frame_locator('#adventure').locator('#lpNext').wait_for();frame()
    def step():f.click('#lpNext')
    step();step()
    f.click('.dg-pin[data-i="0"]');assert '左側' in f.inner_text('#dgInfo')
@@ -72,7 +71,7 @@ with sync_playwright()as pl:
    step();f.click('#exAll');step();f.click('.opt[data-l=A]');step();f.wait_for_selector('.lp-recap');step()
    wait('LEARN_UI.exportData().stat.lessons===1')
    print(width,'lesson OK')
-   f.click('#btnHome');menu('libraryMini');act('run:colors');frame()
+   f.click('#btnHome');menu('setMini');f.click('details:has(#quickStyle) summary');f.click('#quickStyle');act('run:colors');frame()
    for i,q in enumerate(questions):
     f.wait_for_selector('.qwrap')
     assert q['stem'] in f.inner_text('.qwrap')
@@ -93,7 +92,7 @@ with sync_playwright()as pl:
    bak=out/f'backup-{width}.json';got.value.save_as(bak)
    obj=json.loads(bak.read_bytes());assert obj['units']==[unit]or obj['units']==[dict(unit,subject='auto')]
    assert json.loads(obj['realm']['qg_realm_learn'])['known']
-   f.locator('#im').set_input_files(bak);act('commit');p.wait_for_selector('[data-action=restore]');p.reload();frame()
+   f.locator('#im').set_input_files(bak);f.click('[data-m=restore]');p.frame_locator('#adventure').locator('#materials').wait_for(state='detached');p.evaluate('()=>Vault.flush()');p.reload();frame()
    assert f.evaluate('QB.questions.length===6 && LEARN_UI.exportData().stat.lessons===1 && Object.values(LEARN_UI.exportData().known)[0][0]===0')
    assert not err,err
    print(width,'6 question modes, images, sound, 7 page types and restore OK',flush=True)

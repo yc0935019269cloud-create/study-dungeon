@@ -1,6 +1,7 @@
 const Vault=(()=>{
   const {assert,shape,validate,size}=Dungeon,limit=24*1024*1024,libraryLimit=16*1024*1024
   let restoring=false,rescueData=null,db=null,reader=null,rev=0,chain=Promise.resolve(),stale=false
+  const firstSessions=new WeakSet()
   const fresh=()=>({format:'study-save-2',units:[],records:{},run:null,xp:0,gems:0,hero:'knight_m1',
     owned:['knight_m1','knight_m2'],pet:'assets/pets/rabbit/socks',scene:'assets/decor/scenes/scene_mill.png',item:Art.items[0]})
   const job=id=>id.split('_')[0]
@@ -174,7 +175,10 @@ const Vault=(()=>{
         }
       }
     }catch{fallback()}
-    return fresh()
+    const initial=fresh()
+    // Track the unsaved player's object only. Restoring a save replaces it.
+    if(!rescueData)firstSessions.add(initial)
+    return initial
   }
   let restoringTask=null
   async function applyRestore(state,notify,before){
@@ -234,5 +238,5 @@ const Vault=(()=>{
     })).catch(()=>{fallback();notify('memory')})
     return chain
   }
-  return {restore,checkpoint,get pending(){return !!restoringTask},rescue:()=>rescueData,open,inspect,save,fresh,job,limit,flush:()=>{window.Adventure?.flushInk?.();return restoringTask||chain}}
+  return {firstSession:s=>firstSessions.has(s),restore,checkpoint,get pending(){return !!restoringTask},rescue:()=>rescueData,open,inspect,save,fresh,job,limit,flush:()=>{window.Adventure?.flushInk?.();return restoringTask||chain}}
 })()

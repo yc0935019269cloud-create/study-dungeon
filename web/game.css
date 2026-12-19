@@ -42,3 +42,8 @@ header nav b{font:19px Cubic11,monospace;color:#ffcf57}
 #tools>div{position:absolute;right:0;top:100%;display:grid;min-width:196px;padding:8px;gap:4px;background:#211832;border:3px solid #79608c;z-index:10}
 #tools button{text-align:left}
 @media(max-width:600px){header nav b{font-size:14px}header nav{gap:4px}header select{max-width:80px}header button.small{padding:6px}}
+
+body:not(.playing){display:flex;flex-direction:column}
+#classicControls{order:1;margin:8px auto 16px;width:min(1140px,95%)}
+#classicControls>.row{justify-content:center}
+#classicControls #tools>div{top:auto;bottom:100%}

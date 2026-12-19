@@ -100,13 +100,15 @@ addMedia|v3 可加圖片與聲音，先貼 JSON，再一次選齊檔案，檔名
 v3media|請先貼 v3 單元，檔名用小寫英文代碼加 png、jpg、wav 或 mp3 副檔名。|Paste v3 first. Use an ID with png, jpg, wav or mp3 extension.|v3 を貼り付け、ID と同名の png、jpg、wav、mp3 を選択してください。
 badMedia|無法讀取圖片或聲音，請確認檔案完整。|Cannot decode this media. Check the file.|画像または音声を読み込めません。
 pick|選擇 JSON 檔|Choose JSON file|JSON ファイルを選択
+pickMany|選取同單元的 JSON 檔，可多選|Select one or more JSON files for one unit|同じ単元の JSON ファイルを選択（複数可）
+pasteBackup|貼上備份 JSON|Paste backup JSON|バックアップ JSON を貼り付け
 paste|貼上 JSON。同單元可逐批接著貼，再一起預覽。|Paste successive JSON batches for one unit, then preview together.|同じ単元の JSON を順に貼り、まとめて確認。
 preview|驗證並預覽|Check & preview|検証してプレビュー
 accept|確認匯入|Import unit|追加する
 overwrite|這將取代目前的單元與進度。請先下載備份。|This replaces your library and progress. Back up first.|教材と進捗が置き換わります。先にバックアップしてください。
 collision|代碼已存在，匯入時會另存一份。|ID exists. A separate copy will be saved.|同じ ID があるため別名で保存します。
 identical|這個單元已經匯入。|Already imported.|追加済みです。
-review|只檢查格式。請核對引文、答案、詳解和公式適用範圍。|Format checked. Verify quotes, answers, reasoning and assumptions.|形式のみ確認済み。引用・正答・解説・適用条件を確認してください。
+review|格式已通過，提醒可能有遺漏。請核對引文、答案、詳解和公式適用範圍。|Format checked. Verify quotes, answers, reasoning and assumptions.|形式を確認済み。引用・正答・解説・適用条件を確認してください。
 subject|科目|Subject|科目
 math|數學|Math|数学
 physics|物理|Physics|物理
@@ -120,7 +122,17 @@ source|依內容出題|From source text|資料から出題
 copy|複製提示詞|Copy prompt|指示文をコピー
 copied|已複製|Copied|コピーしました
 manual|已選取，請手動複製|Text selected. Copy manually.|選択済みです。手動でコピーしてください。
-promptHelp|填入去識別資料，可指定程度和語言。長文分段送出，沿用同一 id、標題與科目。|Add anonymous material and optional level or language. Keep the same id, title and subject across batches.|個人情報を除き、必要なら難易度と言語を指定。分割時は id・題名・科目を統一。
+promptHelp|在新對話貼上去識別的完整計畫，補回原圖，再說「續做第 3 批」（換成所需批號），可嘗試接續。|To try resuming, paste the full plan without personal details in a new chat, reattach images and say “Resume batch 3” with the number you need.|新しい会話に個人情報を除いた計画全体と元の画像を添え、「第3回を再開」（必要な番号に変更）と伝えてみてください。
+reviewMode|第二遍核對|Second review|再チェック
+reviewHint|需要複查？到「新增教材」第 3 步選「第二遍核對」。|For a second review, open Add materials → Step 3.|再チェックは「教材を追加」の手順 3 から。
+mReviewCopy|複製第二遍核對|Copy second review|再チェックをコピー
+mReviewHelp|把核對提示詞、去識別的原文、原圖和一批教材一起交給 AI。|Give your AI this prompt, the source without personal details, images and one batch.|この指示文と個人情報を除いた原文、画像、教材 1 回分を AI に渡します。
+mResume|對話中斷時|If the chat stops|会話が途切れたら
+mCheck|建議核對|Check these details|要確認
+badFacts|請在有批號的教材用 facts 列出名稱和文字值，每批最多 64 項。|Use up to 64 named text values in facts with a numbered batch.|番号付きの回で facts に名前と文字列を64件以内で指定してください。
+factConflict|不同批次的同名資料有差異，請對照原文。|Values or definitions differ across batches. Check the source.|同じ項目の値や定義が回によって異なります。原文を確認してください。
+priceConflict|這個折後金額可能算不出來，請從數量、單價和折扣重算。|This discounted price may be impossible. Recheck quantity, price and discount.|割引後の金額に疑問があります。数量・単価・割引から再計算してください。
+answerOverlap|題幹、例題或同圖題可能透露答案，請核對批號與題號。|A stem, example or same-image question may reveal the answer. Check the batch and question.|設問・例題・同じ図の問題が答えを示している可能性があります。回と問題を確認してください。
 pad|計算紙|Scratchpad|計算用紙
 pen|筆|Pen|ペン
 erase|橡皮擦|Eraser|消しゴム
@@ -137,12 +149,27 @@ stale|另一分頁已存檔。請備份目前變更再重開。|Another tab save
 backupErr|備份不相容或已損壞。|Invalid or incompatible backup.|バックアップが無効です。
 large|檔案太大。單元上限 1 MiB，教材合計 16 MiB，含進度 24 MiB。|File too large. Unit limit 1 MiB, units total 16 MiB, backup 24 MiB.|容量超過。教材 1 MiB、教材合計 16 MiB、保存 24 MiB まで。
 depth|資料層數過多。|Too deeply nested.|階層が深すぎます。
+emptyImport|請先貼上 AI 回覆或選檔。|Paste a reply or choose a file.|回答を貼るかファイルを選択してください。
+promptImport|這是提示詞本身，請貼上 AI 產生的教材。|This is the prompt. Paste the generated material.|指示文です。生成した教材を貼ってください。
+noUnit|沒看到教材內容，請 AI 只回完整 JSON。|No material found. Ask for the complete JSON only.|教材がありません。完全な JSON のみを依頼してください。
+cutImport|回覆好像沒貼完整，請補齊結尾或重做這一批。|Incomplete reply. Paste the rest or regenerate this batch.|回答が途中です。続きを貼るか、この回を作り直してください。
+fixProse|已略過前後說明文字|Skipped surrounding text|前後の説明文を除外
+batchAt|第 % 批|Batch %|第 % 回
+questionAt|第 % 題|Question %|第 % 問
+lessonAt|第 % 課|Lesson %|第 % 課
+answerAt|答案為 %a，共 %n 個選項，請核對題型和答案代號。|Answer %a with %n choices. Check the type and letters.|解答は %a、選択肢は %n 個です。形式と記号を確認してください。
 fixFence|已移除程式碼框|Removed code fence|コード枠を削除
 fixComma|已移除尾逗號|Removed trailing comma|末尾カンマを削除
 shortTitle|標題超過 40 字，請縮短後重新預覽。原字數|Shorten the title to 40 characters and preview again. Current length|題名を40字以内に短縮し再確認してください。現在の文字数
 useTitle|套用標題並預覽|Apply title and preview|題名を適用して確認
 trimTitle|已移除標題首尾空白|Trimmed title whitespace|題名の前後の空白を削除
 fixQuote|已修正引號|Normalized quotes|引用符を修正
+fixPunctuation|已修正全形標點|Normalized full-width punctuation|全角の区切り記号を修正
+batchNumber|各批都要有相同的總批數，批號從 1 到總批數。|Use the same total in all batches and number them from 1 to that total.|全ての回で総数を統一し、1 から総数までの番号を付けてください。
+batchConflict|同批號內容不一致，請只保留正確的一份。|Different contents for the same batch. Keep only the correct copy.|同じ番号の内容が異なります。正しい方だけ残してください。
+batchDuplicate|已略過完全重複的批次數|Identical batches skipped|重複を除いた件数
+batchMissing|缺少第 % 批，請補齊或確認只匯入部分。|Missing batches (%). Add them or confirm a partial import.|第 % 回がありません。不足分を追加するか、一部のみの読み込みを確認してください。
+batchPartial|只預覽現有部分（存入後無法追加）|Preview available parts only (cannot append after saving)|手元の分だけ確認（保存後の追加入力不可）
 merged|已合併並重編題號，批數|Merged and renumbered batches|統合・再採番した件数
 batchMismatch|請統一各批版本、id、標題和科目。|Match version, id, title and subject across batches.|各回の版・id・題名・科目を統一。
 batchMedia|分批只留標準欄位，媒體請最後一起選。|Use standard fields only. Attach media after pasting all batches.|分割時は標準項目のみ。添付は最後にまとめて選択。
@@ -192,3 +219,114 @@ forget|清除連結|Forget link|リンクを消去
 terms|使用播放器即同意 YouTube 服務條款|Using the player means accepting YouTube’s terms|利用時は YouTube の規約に同意してください
 privacy|Google 隱私權政策|Google privacy policy|Google プライバシー
 wait|處理中…|Working…|処理中…`.split('\n')){const [key,...values]=row.split('|');Lang[key]=values}
+
+for(const row of `books|教材|Materials|教材
+newBook|新增教材|Add materials|教材を追加
+pickTask|選要做什麼|Choose a task|やることを選ぶ
+giveAI|交給 AI|Ask AI|AI に渡す
+bringBack|貼回結果|Paste reply|回答を貼る
+shortPick|選|Choose|選ぶ
+shortPaste|貼回|Paste|貼る
+mLesson|學一個觀念|Learn a concept|概念を学ぶ
+mSource|用筆記出題|Quiz from notes|ノートから出題
+mBank|出類似題|Make similar questions|類題を作る
+mExplain|幫題目寫詳解|Explain answers|解説を作る
+dLesson|筆記 → 講解＋兩題練習|A lesson and two questions|解説と練習問題２問
+dSource|只出題，附詳解|Questions with explanations|問題と解説のみ
+dBank|給一題，變出新題|Start from one example|例題から新しい問題へ
+dExplain|貼題目和答案|Paste questions and answers|問題と答えを貼る
+mNotes|把課本段落、筆記或題目貼在這裡（可留空，之後直接貼給 AI）|Paste a passage, notes or questions here, or send them to the AI later.|本文・ノート・問題を貼る（後で AI に渡しても可）
+mMore|更多設定|More options|詳細設定
+mLevel|程度|Level|レベル
+mLang|解說語言|Language|解説の言語
+mType|題型|Question type|出題形式
+mTitle|標題|Title|題名
+mCode|教材代碼|Material code|教材コード
+mRich|加圖解與互動|Add interactive diagrams|図解と操作を追加
+mDirect|已經有 AI 回覆？直接貼上 →|Have a reply? Paste it →|回答がある？貼り付ける →
+mNext|下一步|Next|次へ
+mPrev|上一步|Back|前へ
+mReady|我拿到回覆了 →|I have the reply →|回答を貼る →
+mCopied|已複製，筆記已一起放進去了|Copied with your notes|ノートも含めてコピーしました
+mEmpty|已複製，記得把筆記一起貼給 AI|Copied. Send your notes too.|コピーしました。ノートも一緒に渡してください
+mWait|先存好大綱，再回 AI「下一批」。|Save the outline. Reply “Next batch”.|目次を保存し「次のバッチ」と返信。
+mBring|把教材整段複製回來，可以一批一批貼。|Paste each batch here in full.|教材は 1 回分ずつ丸ごと貼れます。
+mPlan|收到大綱了|Outline received|目次を受け取りました
+mPlanHelp|回 AI「下一批」，再把它給的教材貼回來。|Reply “Next batch” to the AI. Paste the materials here.|AI に「次のバッチ」と返信し、届いた教材を貼ってください。
+mProgress|已收到第 {0} 批，共 {1} 批|Received batch {0} of {1}|全 {1} 回のうち第 {0} 回まで受け取りました
+mProgressHelp|回 AI「下一批」，接著貼在最後。|Reply “Next batch” and paste the reply after the last one.|AI に「次のバッチ」と返信し、回答を末尾に貼り足してください。
+mNextBatch|下一批|Next batch|次のバッチ
+mCopyNext|複製「下一批」|Copy “Next batch”|「次のバッチ」をコピー
+mSavePart|先存現有部分|Keep only these batches|今ある分だけ保存
+mPartNote|存好後不能再補後面的批。|You can’t add more batches after saving.|保存後は続きを追加できません。
+mChangeSubject|改科目|Change subject|科目を変更
+mLimits|免費版可能要登入，有次數或讀圖限制。|Free access may require sign-in and limit requests or image reading.|無料版ではログインが必要な場合や、回数・画像の読み取りに制限がある場合があります。
+mSafe|別貼姓名、學號等個資。|Leave out names, student numbers and other personal details.|氏名や学籍番号などの個人情報は除いてください。
+mFull|看完整提示詞|View full prompt|指示文を表示
+mBatch|原文第 {0}／{1} 段|Source {0} of {1}|原文 {0}／{1}
+mSourcePart|原文第 {0}／{1} 段，收齊再排同一份計畫|Source part {0} of {1}. Wait for all parts before making one plan.|原文 {0}／{1}。全てそろってから一つの計画を作成
+mParts|原文分段貼到同一個對話，收齊後再請 AI 排一份計畫。|Send all source parts in one chat, then ask for one plan.|同じ会話に原文を順番に貼り、全部そろってから計画を一つ作ってもらいます。
+mCombined|已合併 {0} 批|Combined {0} batches|{0} 回分を統合しました
+mFillGap|請 AI 補回這一批。|Ask for the missing batches.|抜けている回を AI に依頼してください。
+mPaste|貼上 AI 的整段回覆|Paste the entire AI reply|AI の回答を丸ごと貼る
+mFile|或選擇檔案|Or choose files|ファイルを選ぶ
+mNeed|需要 {0} 個檔案|Files needed ({0})|必要なファイル（{0} 件）
+mRead|讀到了|Ready|読み取り完了
+mStats|{0} 課・{1} 題|{0} lessons · {1} questions|{0} 課・{1} 問
+mPeek|看內容|Preview|内容を見る
+mSkipped|已自動略過前後說明文字。|Skipped surrounding text. |前後の説明を省きました。
+mReview|AI 可能教錯，重要內容請對照課本，也可用「第二遍核對」。|AI can err, so check key points against your textbook and try Second review.|AI も間違えるので、大切な点は教科書と照らし合わせ、「再チェック」も活用してください。
+mGo|開始學習 ▶|Start lesson ▶|学習開始 ▶
+mFight|直接刷題|Start quiz|すぐに解く
+mAppend|再貼一批到同一單元|Paste another batch|続きを貼る
+mPrompt|這是提示詞本身|You pasted the prompt|指示文が貼られています
+mReply|請貼上 AI 的回覆。|Paste the AI reply instead.|AI の回答を貼ってください。
+mNo|沒看到教材內容|No materials found|教材が見つかりません
+mOnly|請 AI 只回教材，別加說明。|Ask for the materials alone.|教材だけを返すよう依頼してください。
+mAskOnly|請只回完整教材 JSON，不要加說明。|Return only the complete material JSON.|教材の JSON だけを返してください。
+mCut|回覆好像沒貼完整|The reply looks incomplete|回答が途中で切れています
+mContinue|請 AI 繼續，再把後半段接著貼過來。|Ask the AI to continue and append the rest.|AI に続きを頼み、残りを貼り足してください。
+mAskContinue|請從斷掉的地方繼續，不要重複前文。|Continue where you stopped, without repeating text.|重複せずに続きを出力してください。
+mDoubt|AI 說資料不夠|The AI needs more information|AI が追加情報を求めています
+mBack1|回第 1 步|Back to step 1|手順 1 に戻る
+mBack2|回第 2 步|Back to step 2|手順 2 に戻る
+mCopyOnly|複製「只回教材」|Copy request|依頼をコピー
+mCopyMore|複製「請繼續」|Copy “Continue”|「続けて」をコピー
+mBad|有 {0} 處需要修正|Issues to fix ({0})|修正が必要です（{0} 件）
+mFix|複製「請修正這些問題」|Copy repair request|修正依頼をコピー
+mAskFix|請修正以下問題，重回整份教材 JSON。|Fix these issues and return the full JSON.|以下を直し、教材全体の JSON を返してください。
+mBig|這份太大了|Too much at once|教材が大きすぎます
+mLimit|一次最多 20 課、100 題。請 AI 分批產生。|Split into batches of up to 20 lessons and 100 questions.|20 課・100 問以内に分けてください。
+mTech|給工程師看|Technical details|技術情報
+mAt|第 {0} 行第 {1} 字|Line {0}, character {1}|{0} 行目の {1} 文字目
+mSyntax|有符號放錯位置，請 AI 重新檢查。|Ask the AI to check the punctuation.|AI に記号の確認を頼んでください。
+mConflict|已經有同名教材。要更新它，還是另存一份？|Already in your library. Update or save a copy?|同じ教材があります。更新しますか？別に保存しますか？
+mUpdate|更新|Update|更新
+mSaveAs|另存|Save a copy|別に保存
+mDone|學過 {0} 課|{0} completed|{0} 課完了
+mQuiz|刷題|Quiz|演習
+mExport|匯出這份|Export|書き出す
+mDelete|刪除|Delete|削除
+mRemove|確定刪除這份教材與作答紀錄？|Delete these materials and their answers?|教材と解答履歴を削除しますか？
+mBusy|請先結束這份教材的遠征或練習。|Finish the current run or practice first.|先に遠征や練習を終えてください。
+mFolder|連結電腦裡的教材資料夾|Link a local folder|教材フォルダーを連携
+mNone|還沒有教材。|No materials yet.|教材はまだありません。
+mTry|試玩範例|Try a sample|お試し
+mSkip|略過|Skip|スキップ
+mFirst|先做第一份教材|Make your first lesson|最初の教材を作ろう
+mOne|做教材|Create|作る
+mTwo|學一課|Study|学ぶ
+mThree|去地牢刷題|Battle|挑戦
+mConnect|教材資料夾需要重新連結|Reconnect your materials folder|教材フォルダーの再連携が必要です
+mLater|先不用|Later|後で
+mRestore|還原備份|Restore backup|バックアップを復元
+mLocal|無法保留草稿，請先複製內容。|Draft could not be saved. Copy your text.|下書きを保存できません。内容をコピーしてください。
+mAdvanced|進階|Advanced|詳細
+mPractice|舊版快速練習|Classic practice|旧クイック練習`.split('\n')){const [key,...values]=row.split('|');Lang[key]=values}
+for(const row of `mFill|答案「%」不在可接受的填答內。|“%” is missing from the accepted answers.|「%」が正解の候補にありません。
+mMismatch|各批的教材代碼、標題、科目和版本要一致。|Use the same code, title, subject and version throughout.|各回の教材コード、題名、科目、版をそろえてください。
+mDup|有重複的題目或欄位。|A question or field is repeated.|問題や項目が重複しています。
+mCodeErr|教材或題目代碼格式有誤。|Check the material or question code.|教材や問題のコードを確認してください。
+mLinkErr|請核對題號與附檔名稱。|Check question numbers and file names.|問題番号とファイル名を確認してください。
+mMissing|缺少批次|Missing batches|不足している回
+mRelink|重新連結|Reconnect|再連携`.split('\n')){const [key,...values]=row.split('|');Lang[key]=values}

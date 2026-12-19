@@ -1,8 +1,8 @@
-# 共用核心 3.3.0
+# 共用核心 3.4.0
 
 ## 邊界
 
-首頁直接建立滿版遊戲。#library 可直達素材與存檔管理，供桌機捷徑及舊版快速練習使用。遊戲內的選單在 core/game/toolmenu.js，設定與音樂在 screens.js。learn.js 使用原版的課程、作答、戰鬥、複習和筆記，web/realm.js 將個人的 v2 或 v3 單元轉為講解、範例、實戰與複習步驟。tutor.js 提供遊戲內浮窗，模型只由 web/local-ai.js 載入。使用者的雲端資料庫與原站登入服務不在發布包。
+首頁直接建立滿版遊戲。#library 直達遊戲內教材浮窗，備份在設定與存檔，#quick 保留舊版快速練習。遊戲內的選單在 core/game/toolmenu.js，設定與音樂在 screens.js。learn.js 使用原版的課程、作答、戰鬥、複習和筆記，web/realm.js 將個人的 v2 或 v3 單元轉為講解、範例、實戰與複習步驟。tutor.js 提供遊戲內浮窗，模型只由 web/local-ai.js 載入。使用者的雲端資料庫與原站登入服務不在發布包。
 
 
 - core/game/ 為由 v241 拆出的原版玩法模組。與原站本機共用 content、run、battle、pad 和 ink-fx，升級前以 SHA-256 核對這五份來源。Run 與 C 是遊戲規則和數值。Screens、RunUI、App 負責操作。英雄圖集與動效、裝飾、寵物、音效各由獨立模組處理。遊戲包按 core/game.lock.json 比對每檔 SHA-256。

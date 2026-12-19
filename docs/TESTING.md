@@ -12,11 +12,23 @@ python -B -X utf8 tests/links.py
 python -B -X utf8 tests/revision.py
 python -B -X utf8 tests/languages.py
 python -B -X utf8 tests/camp.py
+node --test tests/try_three.test.cjs
+python -B -X utf8 tests/try_three.py
+python -B -X utf8 tests/wizard.py
+python -B -X utf8 tests/material_journey.py
+node --test tests/outline.test.cjs
+node --test tests/recheck.test.cjs
+python -B -X utf8 tests/materials.py
+python -B -X utf8 tests/batches.py
+python -B -X utf8 tests/review.py
+python -B -X utf8 tests/lesson_languages.py
 python -B -X utf8 tests/impact.py
 python -B -X utf8 tests/loading.py
 python -B -X utf8 tests/rich.py
 python -B -X utf8 tests/validation3.py
 python -B -X utf8 tests/pen.py
+python -B -X utf8 tests/pen.py --window
+python -B -X utf8 tests/pen.py --guard
 node --test tests/xp.test.cjs
 python -B -X utf8 tests/pages.py
 python -B -X utf8 tests/long.py 0
@@ -37,7 +49,9 @@ python -B -X utf8 tools/site.py --zip
 - languages.py 以手機尺寸測營地、初次選寵、14 個頁面和戰鬥中切換，保留存檔及中文教材。另測題庫預覽選項的無障礙標籤隨語系切換，以及麻痺取消暴擊的英日提示。long.py 參數 0、1、2 依序為繁中、英文、日文。以 100 題合成資料實玩遠征、深淵，截圖放在 local 下。路線與答題數隨機。
 - pages.py 在本機讀取兩份臨時 ZIP，模擬兩個 HTTPS 子路徑，使用播放器替身。設定詳見 [Pages](PAGES.md)。
 
-camp.py 從真正的預設入口驗證 390px 與 1280px 的完整遊戲、空白題庫、原版學習通關、設定頁匯出與還原、音量和自備代理。其餘需要直接操作素材管理的測試從 #library 進入，依實際操作打開 ☰ 再選功能。助教代理測試只使用本機替身。首次測試本機模型請在空白的隔離環境從工具列開啟助教，輸入簡短算術，確認沒有任何帶題目的網路請求。下載完成後重開，再斷網提問以檢查快取。
+try_three.test.cjs 用末速、頂點位置差分和定力作功各自驗算。try_three.py 驗證三語桌機與手機新玩家的兩次點擊、重試、切語言、進入精靈，以及試玩前後與舊有存檔逐欄相同。
+
+camp.py 從真正的預設入口驗證 390px 與 1280px 的完整遊戲、空白題庫、原版學習通關、設定頁匯出與還原、音量和自備代理。wizard.py 使用 1366×768 與 390×844 的三語獨立環境，從營地操作精靈。#library 開啟遊戲內教材浮窗。material_journey.py 另外實際複製「下一批」，在重整前後貼上並合併兩批，驗證進度、預覽、第一課與異常缺批。舊版快速練習及救援測試使用 #quick，或由設定的進階選單進入。助教代理測試只使用本機替身。首次測試本機模型請在空白的隔離環境從工具列開啟助教，輸入簡短算術，確認沒有任何帶題目的網路請求。下載完成後重開，再斷網提問以檢查快取。
 
 - pen.py 可帶原站根目錄，依序測刷框架新玩家、原站新玩家和原版選擇。50 筆必須有 50 次職業起手，另驗橡皮擦、首兩次完整出招、快速落筆、收招、旋轉、關閉及筆傷。impact.py 另測八職業同畫格連續起手。
 - rich.py 用自製色塊與音訊，驗兩種匯入、七類頁面、各種問答及還原。validation3.py 比對兩套驗證器。loading.py 可帶原站根目錄，在隔離瀏覽器驗模型故障與角色重試、戰鬥偏好及公告獎勵。

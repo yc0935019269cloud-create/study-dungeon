@@ -533,6 +533,7 @@ const LEARN_UI = (() => {
   const lastLesson = () => { const pk = D.last && PK[D.last.p], l = pk && pk.lessons.find(x => x.id === D.last.l); return l ? { pk, l } : null; };
   function lastInfo() { const x = lastLesson(); return x ? { pack: x.pk.title, lesson: x.l.title, p: x.pk.id, l: x.l.id } : null; }
   function screen(arg) {
+    if (arg?.first && PK[arg.first]) return play(PK[arg.first],PK[arg.first].lessons[0]);
     if (arg && arg.resume && lastLesson()) { const x = lastLesson(); return play(x.pk, x.l); }
     if (arg && arg.pack && PK[arg.pack]) return packView(PK[arg.pack]);
     if (arg && arg.tab) tab = arg.tab;
@@ -550,7 +551,9 @@ const LEARN_UI = (() => {
   function courses() {
     const body = U.$('#learnBody');
     if (!packs.length) {
-      body.innerHTML = `<p>目前還沒有學習單元。</p><p class="small-t">請用「AI 提示詞」製作教材，再從「導入素材」貼上或連結檔案。</p><div class="row"><button class="px-btn gold" id="addPack">導入素材</button><button class="px-btn" id="newPack">AI 提示詞</button></div>`; U.$('#addPack').onclick=()=>Realm.exit('import');U.$('#newPack').onclick=()=>Realm.exit('prompt');
+      body.innerHTML = '<p>還沒有教材。</p><div class="row"><button class="px-btn gold" id="addPack">＋ 新增教材</button><button class="px-btn" id="tryPack">試玩範例</button></div>';
+      U.$('#addPack').onclick=()=>Realm.exit('import');
+      U.$('#tryPack').onclick=()=>Realm.exit('sample');
       return;
     }
     const subs = [...new Set(packs.map(p => p.subject))].filter(x => C.SUBJECTS[x]);
@@ -1321,7 +1324,7 @@ const LEARN_UI = (() => {
       if (newBestRank) st.rank = rank;
       const gain = (first ? GL.first + star * GL.star : (star > (st.best || 0) ? (star - (st.best || 0)) * GL.star : 0)) + rightGem + (bt.gems || 0) + rankGem;
       st.done = (st.done || 0) + 1; st.best = Math.max(st.best || 0, star); st.last = Date.now(); st.run = null; st.i = 0;
-      D.stat.lessons++;
+      D.stat.lessons++; parent.Adventure.mark(2);
       l.steps.forEach(s => { if (s.type === 'card' && s.flash) addRev(s.flash.id); if (s.type === 'recap') (s.flash || []).forEach(f => addRev(f.id)); });
       save();
       if (gain) Store.addGems(gain);
@@ -2112,7 +2115,7 @@ const LEARN_UI = (() => {
   }
 
   function tileDesc() {
-    if (!packs.length) return '尚無單元：先建立學習資料';
+    if (!packs.length) return '還沒有教材。';
     const isLaunch = k => { const i = k.indexOf('/'), p = PK[k.slice(0, i)], l = p && p.lessons.find(x => x.id === k.slice(i + 1)); return !!(l && l.launch); };
     const due = dueList().length, done = Object.entries(D.les).filter(([k, x]) => x.done && !isLaunch(k)).length;
     return `${packs.length} 個單元・已完成 ${done} 課${due ? `・🔁 待複習 ${due}` : ''}`;
