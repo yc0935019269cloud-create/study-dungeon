@@ -1358,7 +1358,7 @@ const Screens = (() => {
     const st = Store.settings;
     scr().innerHTML = `<div class="panel" style="max-width:720px;margin:0 auto"><h2>設定與存檔</h2>
       <div class="panel dark mb">
-        <div>目前版本　${Realm.classic?'原版戰鬥':'共用核心 3.4.0'}</div>
+        <div>目前版本　${Realm.classic?'原版戰鬥':'共用核心 3.5.0'}</div>
         <p class="small-t dim">切換後會重新載入，沿用這台裝置的進度。建議先匯出存檔。</p>
         <a id="switchCore" href="#" class="px-btn small">${Realm.classic?'使用筆擊戰鬥':'切回原版戰鬥'}</a>
       </div>

@@ -250,7 +250,7 @@ function readUnits(raw,limit,notes,boundaries=new Set(),partial=false){
   if(!raw.trim())D.fail('emptyImport')
   if(/^(?:依據|原題|Source|Original problem|根拠|原問)\s*=/mi.test(raw))D.fail('promptImport')
   if(!raw.includes('{'))D.fail('noUnit')
-  const parts=[],numbers=new Map()
+  const parts=[],numbers=new Map(),spans=new Map()
   // Keep source positions outside both the unit and the list of automatic fixes.
   const origins=notes.origins={questions:[],lessons:[]}
   let fileStart=0,depth=0,start=0,quote='',out='',fence=false
@@ -327,7 +327,7 @@ function readUnits(raw,limit,notes,boundaries=new Set(),partial=false){
     }
     out+=c
     if(!depth){
-      try{parts.push(D.parse(out,limit))}
+      try{parts.push(D.parse(out,limit));spans.set(parts.at(-1),[start,i+1])}
       catch(e){
         let pos=0
         try{JSON.parse(out)}catch(err){
@@ -358,6 +358,7 @@ function readUnits(raw,limit,notes,boundaries=new Set(),partial=false){
   // including answers and links. JSON object key order does not matter.
   if(parts.some(p=>Object.hasOwn(p,'batch'))){
     const byNumber=new Map(),total=parts[0].batch?.total
+    notes.batchTotal=total
     const same=(a,b)=>a===b||!!(a&&b&&typeof a==='object'&&typeof b==='object'
       &&Array.isArray(a)===Array.isArray(b)&&Object.keys(a).length===Object.keys(b).length
       &&Object.keys(a).every(k=>Object.hasOwn(b,k)&&same(a[k],b[k])))
@@ -368,7 +369,12 @@ function readUnits(raw,limit,notes,boundaries=new Set(),partial=false){
       numbers.set(p,b.index)
       delete p.batch
       if(byNumber.has(b.index)){
-        D.assert(same(byNumber.get(b.index),p),'batchConflict','#'+b.index)
+        if(!same(byNumber.get(b.index),p)){
+          // Strict imports still fail. Give the paste editor the original object
+          // boundaries so it can validate an explicit revision independently.
+          notes.conflictRanges=parts.map(part=>spans.get(part))
+          D.fail('batchConflict','#'+b.index)
+        }
         notes.set('batchDuplicate',(notes.get('batchDuplicate')||0)+1)
       }else byNumber.set(b.index,p)
     }
@@ -384,6 +390,19 @@ function readUnits(raw,limit,notes,boundaries=new Set(),partial=false){
     }
   }
   // Keep the transport fields through duplicate comparison. They never enter the save.
+  notes.spans=new Map()
+  notes.meta=[]
+  for(const [i,p] of parts.entries()){
+    const batch=numbers.get(p)||i+1
+    notes.spans.set(batch,spans.get(p))
+    if(!Object.hasOwn(p,'meta'))continue
+    const m=p.meta
+    D.assert(p.version===3&&m&&typeof m==='object'&&!Array.isArray(m)&&Object.keys(m).length===2&&
+      [m.assumptions,m.skipped].every(s=>typeof s==='string'&&s.trim()&&[...s].length<=360&&
+        !/[<>\u0000-\u001f\u007f]|https?:|javascript:|data:|www\./i.test(s)),'invalid','batch['+batch+'].meta')
+    notes.meta.push({batch,...m})
+    delete p.meta
+  }
   checkBatchFacts(parts,numbers,notes)
   const first=parts[0]
   origins.batch=numbers.get(first)||1

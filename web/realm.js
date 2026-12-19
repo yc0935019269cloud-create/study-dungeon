@@ -133,13 +133,20 @@ const Realm=(()=>{
     }
     const url=c.toDataURL();cache.set(id,url);return url
   }
+  function teachingSteps(u,l){
+    const pages=(l.pages||[]).map(s=>page(u,s))
+    const example={type:'example',title:'範例',problem:l.example[0],steps:l.example.slice(1)}
+    // A full concept lesson demonstrates the method before its first exercise.
+    if(pages.length===2&&pages[0].type==='interactive'&&pages[1].type==='trial')
+      return [pages[0],example,pages[1]]
+    return [...pages,example]
+  }
   window.LEARN={packs:units.filter(u=>u.lessons.length).map(u=>({
     id:u.id,subject:'s-'+u.id,title:u.title,banks:['e-'+u.id],path:[u.title],level:2,
     lessons:u.lessons.map((l,i)=>({id:'l'+(i+1),title:l.goal,goals:[l.goal],steps:[
       {type:'intro',title:l.goal,body:l.intuition},
       {type:'card',title:l.goal,body:l.principle,tip:l.trap},
-      ...(l.pages||[]).map(s=>page(u,s)),
-      {type:'example',title:'範例',problem:l.example[0],steps:l.example.slice(1)},
+      ...teachingSteps(u,l),
       {type:'practice',qids:[u.id+'/'+l.check]},
       {type:'recap',points:[l.principle,l.trap],flash:[{id:u.id+'-review-'+(i+1),front:l.goal,back:l.principle}]}
     ]}))

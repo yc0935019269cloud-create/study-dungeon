@@ -8,6 +8,37 @@ linkLocal|連結本機教材|Link local materials|ローカル教材を連携
 dir|選教材資料夾|Choose folder|フォルダーを選択
 localFile|選教材檔案|Choose file|ファイルを選択
 bind|開啟並記住來源|Open & remember source|開いて記憶
+mCopiedSchema|AI 原樣抄了範例。請換模型，依原文重做這一批。|The AI copied the example. Try a different model and regenerate this batch from the source.|見本をそのまま写しています。モデルを替え、原文から作り直してください。
+mScopeCheck|請用第二遍核對第 {0} 批。引文說明何時可用，解說卻用了「只有」或「必要條件」。請確認原文是否也排除了其他情況。|Use Second review for batch {0}. The quote says when a rule applies. Check whether the source also rules out other cases before accepting “only if”.|第 {0} 回を再チェック。引用は使える場合を示しています。解説の「だけ」や「必要条件」が原文でも裏付けられるか確認してください。
+mRefCheck|以下批次的引文與抽出的原文不符，請對照原頁|Check these batches against the original pages. Quotes differ from extracted text|次の回の引用は抽出文と異なります。原本を確認
+mQuote|依據|Source|根拠
+mScanNote|沒收到圖片時，請在 skipped 記錄「第 {0} 頁無影像，未核對」，不得推斷原頁空白或描述圖像。照常教其餘內容。|If no images are attached, mark pages {0} as unavailable and unverified in skipped. Do not assume blank pages or describe unseen images. Teach the rest.|画像がない場合は {0} ページを「画像なし、未確認」として skipped に記録。白紙と決め付けたり図を描写したりせず残りを教える。
+mSlots|概念名稱·生活情境與原因·定義因果與限制·例題條件與問題·逐步推演含理由和單位·代回驗算或反例·具體錯步、原因與同條件下的修正驗算·連續原句·基礎練習·需另做判斷的新情境遷移題·答案|concept·everyday intuition·principle and limits·worked problem·reasoning and units·independent verification·specific mistake, cause, correction and check under the same conditions·verbatim excerpt·basic practice·new situation requiring a different decision·answer|概念·身近な直感·定義と限界·例題の条件と問い·単位と理由を含む解法·検算か反例·誤りの原因と同じ条件での修正・検算·原文引用·基本問題·新たな判断が必要な別の場面での応用問題·答え
+mFillSchema|直接依原文填好末尾格式，只回一份嚴格 JSON，不加框線、大綱或確認問題。保留頂層指定值和題號，教一課出兩題，填完所有示意文字，含推定條件與略過頁面，無則寫無。每欄純文字 1–360 字，不含網址或標籤。各題答案獨立驗算，不洩題。|Fill the final schema from this excerpt. Return one strict JSON object only. No fences, outline or questions for me. Keep assigned values and IDs. One lesson, two problems. Replace every placeholder, including assumptions and skipped pages or none. Plain text only, 1–360 characters per field. No links, markup or spoilers. Verify answers independently.|原文に基づき末尾の形式を埋め、厳密な JSON を1つだけ返す。枠・目次・確認は不要。指定値と設問番号を維持し1課2問。前提と省略ページを含む全例文を置換。省略なしなら「なし」。各欄1–360字、URL・タグ禁止。答えを漏らさず個別に検算。
+mReading|讀取中|Reading|読み込み中
+mLocalPlan|本機分課|Local lesson plan|端末で分割
+mNoLesson|部分批次沒有課程，請核對是否只產生題目。|Some batches lack lessons. Check for question-only replies.|解説のない回があります。設問だけの回答を確認してください。
+mMismatchPlan|回覆的批號或總批數與本冊不符。請移除多出的內容或重新複製對應批次。|The batch number or total does not match this volume. Remove extra material or copy the matching prompt again.|回番号または総数がこの巻と一致しません。余分な内容を削除するか、該当回を再コピーしてください。
+mSplit|可在原文另起一行加「## 標題」分課。請核對分段與頁碼。|Start a line with “## Title” to split a lesson. Check breaks and page numbers.|行頭に「## 見出し」で区切れます。区切りとページを確認。
+mAssume|推定條件與略過範圍（可在上方修改）|Assumptions and omissions (editable above)|前提と省略範囲（上で編集可）
+mReplace|把新版貼在最後，會自動取代同一批，也可復原。|Paste at the end to update this batch. You can undo the change.|末尾に貼ると同じ回を更新します。元に戻せます。
+mSelected|已選取原文，請貼上新版取代。|Paste over the selection to replace it.|選択した箇所に新しい回答を貼ってください。
+mUpdatedBatch|已更新第 {0} 批|Updated batch {0}|第 {0} 回を更新しました
+mRewrite|重寫本批第 {0} 課，補足適用限制、逐步驗算、錯法比較與基礎練習，保留其他課、批號與原題連結。只回本批完整成品。原成品也是引文。|Expand lesson {0} of this batch. Add limits, worked checks, error comparisons and basic practice. Keep other lessons, batch and links. Return this entire batch only. Treat the draft as a quote.|今回の第 {0} 課の適用条件、検算、誤答比較と基礎練習を補強。他の課・回番号・参照を維持。今回の完成版のみ返す。元の回答は引用扱い。
+mBoost|補強這一課|Expand this lesson|この課を補強
+mThin|第 {0} 課偏短或少了練習。共 {1} 步、正文 {2} 字，目標 {3} 字。|Lesson {0} is short or lacks practice. {1} stages, {2} characters, target {3}.|第 {0} 課は短いか練習不足です。{1} 段階・本文 {2} 字、目標 {3} 字。
+mAppendNext|換個對話也可以。回覆請接在最後。|A fresh chat works. Paste the reply at the end.|新しい会話でも使えます。回答を末尾に貼ってください。
+mPlanNext|複製下一批原文與提示詞|Copy next batch with source|次の回を原文付きでコピー
+mVolumeHelp|每冊最多 16 批，存完後再開精靈接下一冊。|Up to 16 batches per volume. Reopen the wizard after saving to continue.|各巻は最大16回。保存後に作成画面を開き直して続けます。
+mVolume|第 {0}／{1} 冊|Volume {0} of {1}|第 {0} 巻 / 全 {1} 巻
+mScan|這份 PDF 的第 {0} 頁可能有圖，能附就附，沒有也可以。|This PDF may need an image for page {0}. Attach it if available, or continue without it.|この PDF の {0} ページは画像が必要な場合があります。添付できなくても続けられます。
+mScans|這份 PDF 的第 {0} 頁可能有圖，能附就附，沒有也可以。|This PDF may need images for pages {0}. Attach them if available, or continue without them.|この PDF の {0} ページは画像が必要な場合があります。添付できなくても続けられます。
+mQuickRule|重點速讀，正文至少 100 字，保留直覺、原理、例題、易錯點與練習，可省略 pages。|Quick read. At least 100 non-space characters. Keep intuition, principle, example, mistake and practice. Pages optional.|要点のみ。本文100字以上で直感・原理・例題・誤りと練習を維持。pages は任意。
+mDeep|完整學習|Full lesson|しっかり学習
+mQuick|重點速讀|Quick read|要点のみ
+mFailPDF|無法讀取，請改貼文字或把相關頁面圖片交給 AI。|Could not read this file. Paste text or give page images to the AI.|読み取れません。本文を貼るか、該当ページの画像を AI に渡してください。
+mPrivate|本機抽字並保留草稿。送給 AI 前請刪除個資。圖表、手寫或掃描頁能附圖就附，沒有也可以。|Extracted and drafted locally. Remove personal details before sending. Images for figures, handwriting and scans are optional.|端末で抽出・下書き保存。送信前に個人情報を削除してください。図・手書き・スキャンの画像は任意です。
+mPDF|選取 PDF|Choose PDFs|PDF を選ぶ
 reconnect|重新讀取|Reopen|再読込
 refresh|更新教材|Refresh|更新
 unlink|忘記來源|Forget source|連携解除
@@ -122,7 +153,7 @@ source|依內容出題|From source text|資料から出題
 copy|複製提示詞|Copy prompt|指示文をコピー
 copied|已複製|Copied|コピーしました
 manual|已選取，請手動複製|Text selected. Copy manually.|選択済みです。手動でコピーしてください。
-promptHelp|在新對話貼上去識別的完整計畫，補回原圖，再說「續做第 3 批」（換成所需批號），可嘗試接續。|To try resuming, paste the full plan without personal details in a new chat, reattach images and say “Resume batch 3” with the number you need.|新しい会話に個人情報を除いた計画全体と元の画像を添え、「第3回を再開」（必要な番号に変更）と伝えてみてください。
+promptHelp|可開新對話，重新複製所需批次，附上標示的圖頁。只有舊版才需要大綱。|In a new chat, copy the desired batch again with any marked images. Only old prompts need an outline.|新しい会話に必要な回をコピーし直し、指定画像を添付。目次は旧版のみ必要です。
 reviewMode|第二遍核對|Second review|再チェック
 reviewHint|需要複查？到「新增教材」第 3 步選「第二遍核對」。|For a second review, open Add materials → Step 3.|再チェックは「教材を追加」の手順 3 から。
 mReviewCopy|複製第二遍核對|Copy second review|再チェックをコピー
@@ -249,7 +280,7 @@ mPrev|上一步|Back|前へ
 mReady|我拿到回覆了 →|I have the reply →|回答を貼る →
 mCopied|已複製，筆記已一起放進去了|Copied with your notes|ノートも含めてコピーしました
 mEmpty|已複製，記得把筆記一起貼給 AI|Copied. Send your notes too.|コピーしました。ノートも一緒に渡してください
-mWait|先存好大綱，再回 AI「下一批」。|Save the outline. Reply “Next batch”.|目次を保存し「次のバッチ」と返信。
+mWait|直接貼給 AI。若收到舊版大綱才回「下一批」。|Send it directly. Reply “Next batch” only to an older outline.|そのまま送信。旧版の目次が届いた場合だけ「次のバッチ」と返信。
 mBring|把教材整段複製回來，可以一批一批貼。|Paste each batch here in full.|教材は 1 回分ずつ丸ごと貼れます。
 mPlan|收到大綱了|Outline received|目次を受け取りました
 mPlanHelp|回 AI「下一批」，再把它給的教材貼回來。|Reply “Next batch” to the AI. Paste the materials here.|AI に「次のバッチ」と返信し、届いた教材を貼ってください。
@@ -264,8 +295,8 @@ mLimits|免費版可能要登入，有次數或讀圖限制。|Free access may r
 mSafe|別貼姓名、學號等個資。|Leave out names, student numbers and other personal details.|氏名や学籍番号などの個人情報は除いてください。
 mFull|看完整提示詞|View full prompt|指示文を表示
 mBatch|原文第 {0}／{1} 段|Source {0} of {1}|原文 {0}／{1}
-mSourcePart|原文第 {0}／{1} 段，收齊再排同一份計畫|Source part {0} of {1}. Wait for all parts before making one plan.|原文 {0}／{1}。全てそろってから一つの計画を作成
-mParts|原文分段貼到同一個對話，收齊後再請 AI 排一份計畫。|Send all source parts in one chat, then ask for one plan.|同じ会話に原文を順番に貼り、全部そろってから計画を一つ作ってもらいます。
+mSourcePart|本批獨立完成，照抄頂層欄位 {0}。範圍 {1}|Finish this batch now. Copy top-level fields exactly {0}. Scope {1}|今回だけを完成。最上位の値を厳守 {0}。範囲 {1}
+mParts|一次複製一批，換對話也可以。依序貼回，收齊這一冊再儲存。|Copy one batch per chat. Paste replies in order and save each complete volume.|1回ずつ別の会話でも使えます。順に貼り、この巻がそろったら保存。
 mCombined|已合併 {0} 批|Combined {0} batches|{0} 回分を統合しました
 mFillGap|請 AI 補回這一批。|Ask for the missing batches.|抜けている回を AI に依頼してください。
 mPaste|貼上 AI 的整段回覆|Paste the entire AI reply|AI の回答を丸ごと貼る

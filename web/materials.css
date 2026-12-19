@@ -85,5 +85,14 @@ body:has(.m-guide) #toastRoot{top:auto;bottom:16px}
 }
 
 #materials [data-m=review]{margin-right:0}
-#reviewInfo:not(:empty),.m-warnings{margin-block:8px;padding:10px 12px;background:var(--bg2);border-left:4px solid var(--gold);font-size:14px}
-.m-warnings b{color:var(--gold)}
+#reviewInfo:not(:empty),.m-warnings,.m-depth{margin-block:8px;padding:10px 12px;background:var(--bg2);border-left:4px solid var(--gold);font-size:14px}
+.m-depth b,.m-warnings b{color:var(--gold)}
+
+#materials input[hidden]{display:none}
+#materials #depth:not([hidden]){display:flex;gap:6px}
+#materials #pdfStatus:not(:empty){margin-top:8px}
+.m-batch span,.m-scan{display:block}
+.m-scan{font-size:14px;font-weight:400;color:var(--text)}
+#batchUpdate:not(:empty){display:flex;align-items:center;gap:12px;color:#92e88d}
+.m-batch span[role=status]{color:#92e88d}
+.m-batch+.m-batch{border-top:1px solid var(--line);padding-top:6px;margin-top:8px}
