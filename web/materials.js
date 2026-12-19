@@ -18,26 +18,6 @@ const Materials=(()=>{
    }catch{}
    return defaults()
  }
- function prompts(d){
-   const mode=d.rich?'rich':d.task.toLowerCase()
-   const template=Prompts[mode+['','-en','-ja'][lang]]
-   const chunks=d.notes.match(/[\s\S]{1,6000}/gu)||['']
-   const original=d.task==='Explain'&&!d.rich
-   return chunks.map((text,i)=>{
-     const title=d.mTitle||(chunks.length>1?t('m'+d.task):'')
-     const goal=[d.rich&&d.task!=='Lesson'?t('m'+d.task):'',
-       chunks.length>1?tr('mSourcePart',i+1,chunks.length):''].filter(Boolean).join(' · ')
-     const fields=[d.subject==='auto'?'':t(d.subject),d.mLevel,d.mLang,goal,title,d.mType]
-     // Substitute only in template lines; notes can themselves contain placeholders.
-     return template.split('\n').map(line=>{
-       if(/^id =/.test(line)&&d.mCode)return 'id = '+d.mCode
-       if(/^(選填|Optional|任意)/.test(line)&&line.endsWith('=')&&fields.some(Boolean))
-         return line+' '+fields.join(' / ').replace(/( \/ )+$/,'')
-       if(line===(original?['原題 =','Original problem =','原問 =']:['依據 =','Source =','根拠 ='])[lang]&&text)return line+' '+text
-       return line
-     }).join('\n')
-   })
- }
  function shell(w,title){
    const doc=w.document,dialog=doc.createElement('dialog')
    dialog.id='materials';dialog.className='panel';dialog.setAttribute('translate','no')
@@ -97,15 +77,42 @@ const Materials=(()=>{
    function selectTask(){
      body.innerHTML='<div class="m-grid">'+modes.map((key,i)=>button(key,w.bookIcon([66,63,105,84][i],36)+
        '<span>'+t('m'+key)+'<small>'+t('d'+key)+'</small></span>','m-task')).join('')+'</div>'+
-       '<textarea class="px-in" id="notes" rows="5"></textarea><div class="m-row">'+t('subject')+
+       '<div class="m-row">'+button('pdf',t('mPDF'),'small')+'<input id="pdf" type="file" accept="application/pdf,.pdf" multiple hidden>'+
+       '<span id="depth">'+button('deep',t('mDeep'),'small')+button('quick',t('mQuick'),'small')+'</span></div>'+
+       '<div id="pdfStatus" class="small-t" role="status"></div><textarea class="px-in" id="notes" rows="4"></textarea><div class="m-row">'+t('subject')+
        D.kinds.map(k=>button(k,t(k),'small')).join('')+'</div>'+
        '<details><summary>'+t('mMore')+'</summary><div class="m-grid">'+['mLevel','mLang','mType','mTitle','mCode'].map(k=>
          '<label>'+t(k)+'<input id="'+k+'" class="px-in" maxlength="'+(k==='mTitle'?40:48)+'" value="'+esc(d[k])+'"></label>').join('')+
        '<label><input type="checkbox" id="rich" '+(d.rich?'checked':'')+'> '+t('mRich')+'</label></div></details>'
      const notes=find('#notes')
      notes.value=d.notes
+     const file=find('#pdf'),status=find('#pdfStatus')
+     actions.pdf=()=>file.click()
+     file.onchange=async()=>{
+       const files=[...file.files]
+       if(!files.length)return
+       file.value=''
+       const busy=flag=>{for(const el of [notes,find('[data-m=pdf]'),find('[data-m=next]')])el.disabled=flag}
+       busy(true);status.textContent=t('mReading')
+       try{
+         const raw=await Planner.extract(files,(i,n,count)=>{
+           status.textContent='PDF '+i+' · '+n+' / '+count
+           return notes.isConnected
+         })
+         if(!notes.isConnected)return
+         d.planned=false
+         d.notes=notes.value=[notes.value,raw].filter(Boolean).join('\n')
+         d.volume=1;remember()
+         status.textContent=t('mPrivate')+' '+t('mSplit')
+       }catch{status.textContent=t('mFailPDF')}
+       finally{if(notes.isConnected)busy(false)}
+     }
+     if(d.notes.includes('[[PDF '))status.textContent=t('mPrivate')
+     for(const key of ['quick','deep'])actions[key]=()=>{d.quick=key==='quick';refresh();remember()}
      function refresh(){
        for(const k of [...modes,...D.kinds])find('[data-m="'+k+'"]').setAttribute('aria-pressed',d.task===k||d.subject===k)
+       find('#depth').hidden=d.task!=='Lesson'
+       for(const key of ['quick','deep'])find('[data-m="'+key+'"]').setAttribute('aria-pressed',!!d.quick===(key==='quick'))
        notes.placeholder=t(d.task==='Explain'?'dExplain':'mNotes')
        notes.setAttribute('aria-label',notes.placeholder)
      }
@@ -117,25 +124,33 @@ const Materials=(()=>{
        if(!code.validity.valid){find('details').open=true;code.reportValidity();return}
        step(2)
      }
-     body.oninput=e=>{const el=e.target;d[el.id]=el.type==='checkbox'?el.checked:el.value;remember()}
+     body.oninput=e=>{const el=e.target;if(el===file)return;if(el===notes){d.volume=1;d.planned=false};d[el.id]=el.type==='checkbox'?el.checked:el.value;remember()}
      foot.innerHTML=link('direct',t('mDirect'))+button('next',t('mNext'),'gold')
    }
    function copyStep(){
      body.oninput=null
-     const texts=prompts(d)
-     body.innerHTML='<div class="m-copy">'+texts.map((v,i)=>button('copy'+i,(texts.length>1?tr('mBatch',i+1,texts.length)+' · ':'')+t('copy'),'gold')).join('')+
+     const job=Planner.create(d,lang),texts=job.batches.map(b=>b.prompt)
+     const volumes=job.volumes>1?'<label>'+t('mLocalPlan')+' <select id="volume" class="px-in" '+(d.reply.trim()?'disabled':'')+'>'+
+       Array.from({length:job.volumes},(_,i)=>'<option value="'+(i+1)+'" '+(i+1===job.volume?'selected':'')+'>'+tr('mVolume',i+1,job.volumes)+'</option>').join('')+'</select></label><p>'+t('mVolumeHelp')+'</p>':''
+     body.innerHTML='<div class="m-copy">'+volumes+(texts.length>1?'<small>'+t('mSplit')+'</small>':'')+
+       job.batches.map(({label,scan},i)=>'<div class="m-batch">'+button('copy'+i,(texts.length>1?tr('mBatch',i+1,texts.length)+' · ':'')+t('copy'),'gold')+
+         (label?'<span>'+esc(label)+'</span>':'')+(scan?'<small class="m-scan">'+esc(scan)+'</small>':'')+'<span role="status"></span></div>').join('')+
        '<div id="copied" role="status"></div>'+(texts.length>1?'<p>'+t('mParts')+'</p>':'')+'<div class="m-row">'+[['ChatGPT','chatgpt.com'],['Gemini','gemini.google.com'],['Claude','claude.ai']].map(([name,url])=>
        '<a class="px-btn" target="_blank" rel="noopener noreferrer" href="https://'+url+'/">'+name+' ↗</a>').join('')+
        '</div><p>'+t('mWait')+'<br>'+t('mBring')+'</p><p class="dim small-t">'+t('mSafe')+'<br>'+t('mLimits')+'</p><details><summary>'+t('mFull')+
        '</summary>'+texts.map((_,i)=>'<textarea readonly class="px-in" rows="6" id="prompt'+i+'"></textarea>').join('')+'</details>'+
        '<details><summary>'+t('mResume')+'</summary><p>'+t('promptHelp')+'</p></details></div>'
+     if(find('#volume'))find('#volume').onchange=e=>{d.volume=+e.target.value;remember();copyStep()}
      texts.forEach((v,i)=>{
        const box=find('#prompt'+i);box.value=v
        actions['copy'+i]=async hit=>{
          try{
            await navigator.clipboard.writeText(v)
+           if(!hit.isConnected)return
+           d.planned=job.fixed;remember()
            hit.classList.add('green')
-           find('#copied').textContent='✓ '+t(d.notes.trim()?'mCopied':'mEmpty')
+           const status=texts.length>1?hit.parentNode.lastElementChild:find('#copied')
+           status.textContent='✓ '+t(d.notes.trim()?'mCopied':'mEmpty')
          }catch{find('details').open=true;box.select();find('#copied').textContent=t('manual')}
        }
      })
@@ -228,16 +243,45 @@ const Materials=(()=>{
      return {received,total:received+missing.length}
    }
  }
+ // Only interactive text edits may supersede an earlier numbered batch.
+ // The API, file imports and the general parser keep strict conflict handling.
+ function updatedPaste(raw,ranges,job){
+   const first=new Map(),last=new Map(),changed=new Set()
+   let identity
+   for(const [start,end] of ranges){
+     const piece=raw.slice(start,end),notes=new Map()
+     const unit=readUnits(piece,limit,notes,new Set(),true)
+     validateImport(unit,notes)
+     const index=notes.origins.batch
+     const key=JSON.stringify([unit.version,unit.id,unit.title,unit.subject,notes.batchTotal])
+     D.assert(notes.batchTotal&&(!identity||key===identity),'batchMismatch')
+     identity=key
+     if(first.has(index))changed.add(index)
+     else first.set(index,piece)
+     last.set(index,piece)
+   }
+   function validated(map){
+     const text=[...map.values()].join('\n'),notes=new Map()
+     const value=readUnits(text,limit,notes,new Set(),true)
+     validateImport(value,notes)
+     Planner.assess(value,notes,job,!job.fixed)
+     return text
+   }
+   return {before:validated(first),after:validated(last),numbers:[...changed]}
+ }
  function paste(ui,d,remember){
    const {body,foot,dialog,find,actions}=ui
    const prev=link('prev','‹ '+t('mPrev'))
    body.oninput=null
    body.innerHTML='<textarea id="raw" class="px-in" spellcheck="false" rows="5" placeholder="'+t('mPaste')+'" aria-label="'+t('mPaste')+'"></textarea>'+
+     '<div id="batchUpdate" role="status"></div>'+
      '<div class="m-row">'+link('file',t('mFile'))+'<input id="file" hidden type="file" multiple accept=".json,.txt,application/json,text/plain">'+
      link('review',t('mReviewCopy'))+'</div><div id="reviewInfo" role="status"></div>'+
      '<div id="preview" aria-live="polite"></div>'
    const area=find('#raw'),box=find('#preview'),file=find('#file')
-   let revision=0
+   const job=Planner.create(d,lang)
+   const updated=find('#batchUpdate')
+   let revision=0,undoText=null
    area.value=d.reply
    actions.file=()=>file.click()
    actions.review=async()=>{
@@ -253,23 +297,24 @@ const Materials=(()=>{
    }
    actions.append=()=>{area.focus();area.setSelectionRange(area.value.length,area.value.length);area.scrollTop=area.scrollHeight}
    function progress(received=0,total=0){
+     const next=job.fixed&&job.batches[received]
      const title=received?tr('mProgress',received,total):t('mPlan')
      box.innerHTML='<section class="m-card m-progress" role="status"><b>✓ '+title+'</b>'+
-       '<div>'+t(received?'mProgressHelp':'mPlanHelp')+'</div>'+
-       button('nextBatch',t('mCopyNext'),'green')+'</section>'+
+       '<div>'+(next?esc(t('mAppendNext')+' '+next.label)+(next.scan?'<small class="m-scan">'+esc(next.scan)+'</small>':''):t(received?'mProgressHelp':'mPlanHelp'))+'</div>'+
+       button('nextBatch',t(next?'mPlanNext':'mCopyNext'),'green')+'</section>'+
        (received?'<div class="m-part">'+link('partial',t('mSavePart'))+' <small>'+t('mPartNote')+'</small></div>':'')
      actions.nextBatch=async hit=>{
-       const request=t('mNextBatch')
+       const request=next?next.prompt:t('mNextBatch')
        try{
          await navigator.clipboard.writeText(request)
          if(!hit.isConnected)return
-         hit.textContent='✓ '+t('copied')+' · '+request
+         hit.textContent='✓ '+t('copied')+' · '+(next?next.index:request)
          // The next paste replaces an outline, but appends to an existing batch.
          area.focus({preventScroll:true})
          area.setSelectionRange(received?area.value.length:0,area.value.length)
          area.scrollTop=area.scrollHeight
        }catch{
-         const input=box.ownerDocument.createElement('input')
+         const input=box.ownerDocument.createElement('textarea')
          input.value=request;input.readOnly=true
          hit.replaceWith(input);input.select()
        }
@@ -279,7 +324,8 @@ const Materials=(()=>{
      const code=({promptImport:'mPrompt',cutImport:'mCut',noUnit:'mNo'})[e.code]||e.code,at=e.at||'',messages=diagnostics(e)
      let title=tr('mBad',messages.length),help=messages.slice(0,3).map(x=>x.message).join('\n'),key='repair',label='mFix'
      let request=t('mAskFix')+'\n'+messages.map(x=>x.path+' '+x.message).join('\n')
-     if(code==='mPrompt'){title=t(code);help=t('mReply');key='second';label='mBack2'}
+     if(code==='mMismatchPlan'||code==='mCopiedSchema'){title=t(code);help='';key='second';label='mBack2'}
+     else if(code==='mPrompt'){title=t(code);help=t('mReply');key='second';label='mBack2'}
      else if(code==='mNo'){title=t(code);help=t('mOnly');label='mCopyOnly';request=t('mAskOnly')}
      else if(code==='mCut'){title=t(code);help=t('mContinue');label='mCopyMore';request=t('mAskContinue')}
      else if(code==='doubt'){title=t('mDoubt');help=at.replace(/^#\d+ · /,'')||t('mDoubt');key='first';label='mBack1'}
@@ -318,23 +364,56 @@ const Materials=(()=>{
    body.ondrop=e=>{if(e.dataTransfer.files.length){e.preventDefault();load([...e.dataTransfer.files])}}
    // Reparse the original batches after attaching media or shortening a title.
    // Replacing the draft with the merged unit would lose facts and origins.
-   function resetEdits(){
+   function resetEdits(pasted=false){
      delete d.attachments;delete d.titleEdit
-     check()
+     undoText=null;updated.replaceChildren()
+     check(false,pasted)
    }
-   area.oninput=()=>{d.cuts=[];resetEdits()}
+   actions.undoBatch=()=>{
+     if(undoText===null)return
+     area.value=undoText;d.cuts=[];resetEdits()
+   }
+   // A tap to open the mobile paste menu can collapse the boost selection
+   // inside another object. Route complete revisions by batch, not caret.
+   area.onpaste=e=>{
+     const incoming=e.clipboardData?.getData('text/plain')
+     if(!incoming||!area.value||area.value.length+incoming.length+1>limit)return
+     if(area.selectionStart===0&&area.selectionEnd===area.value.length)return
+     try{
+       const old=new Map(),add=new Map()
+       readUnits(area.value,limit,old,new Set(d.cuts),true)
+       readUnits(incoming,limit,add,new Set(),true)
+       if(!old.batchTotal||!add.batchTotal||add.spans.size!==1||!old.spans.has(add.origins.batch))return
+     }catch{return} // Malformed input still goes through the normal error UI.
+     e.preventDefault()
+     const original=area.value
+     area.value+='\n'+incoming;d.cuts=[];resetEdits(true)
+     if(undoText!==null)undoText=original
+   }
+   area.oninput=()=>{
+     // A multiline paste may dispatch more input events after normalization.
+     if(area.value===d.reply)return
+     d.cuts=[];resetEdits(true)
+   }
    actions.partial=()=>check(true)
-   function check(partial=false){
+   function check(partial=false,pasted=false){
      const ticket=++revision
      d.reply=area.value;remember()
      foot.innerHTML=prev;box.replaceChildren()
      let value
+     const notes=new Map()
      try{
-       const notes=new Map()
        if(!d.reply.trim()&&!d.cuts.length)return
        const parsed=readReply(d.reply,notes,new Set(d.cuts),partial)
+       if(notes.has('batchDuplicate'))updated.textContent=t('batchDuplicate')+' · '+notes.get('batchDuplicate')
        if(parsed.outline)return progress()
-       if(parsed.received)return progress(parsed.received,parsed.total)
+       if(parsed.received){
+         if(job.fixed){
+           const report=Planner.accept(job,d.reply,new Set(d.cuts))
+           if(!report.ok)D.fail(report.code,report.at)
+         }
+         return progress(parsed.received,parsed.total)
+       }
        value=parsed.value
        if(d.attachments){
          D.assert(value.version===3&&(!Object.hasOwn(value,'media')||Array.isArray(value.media)),'invalid')
@@ -374,6 +453,9 @@ const Materials=(()=>{
        }
        validateImport(value,notes)
        D.assert(D.size(JSON.stringify(value))<=limit,'large')
+       // Existing standalone files are still importable from the direct-paste route.
+       const standalone=!job.fixed||(!notes.batchTotal&&!job.pdf&&value.id!==job.id&&!d.planned)
+       const report=Planner.assess(value,notes,job,standalone)
        const collision=unit(value.id)
        let choice=collision?'':'add'
        const sample=value.lessons.map(l=>detail(l.goal,[l.intuition,l.principle,...l.example,l.trap].join('\n'))).join('')+
@@ -385,6 +467,34 @@ const Materials=(()=>{
          '<details><summary>'+t('mPeek')+'</summary>'+opts('subject',D.kinds,value.subject||'auto')+sample+'</details></section>'+
          (warnings?'<div class="m-warnings" role="note"><b>'+t('mCheck')+'</b><div>'+esc(warnings)+'</div></div>':'')+
          '<small>'+(notes.has('fixProse')?t('mSkipped'):'')+t('mReview')+'</small><div>'+link('append',t('mAppend'))+'</div>'
+       if(report.reviewScope.length)box.insertAdjacentHTML('beforeend','<div class="m-depth" role="note" id="scopeCheck">'+esc(tr('mScopeCheck',report.reviewScope.join(', ')))+'</div>')
+       if(report.unmatchedRefs.length)box.insertAdjacentHTML('beforeend','<div class="m-depth">'+t('mRefCheck')+' · '+report.unmatchedRefs.join(', ')+'</div>')
+       if(report.unfilled)box.insertAdjacentHTML('beforeend','<div class="m-depth">'+t('mNoLesson')+'</div>')
+       if(notes.meta.length)box.insertAdjacentHTML('beforeend','<div class="m-depth"><b>'+t('mAssume')+'</b>'+
+         notes.meta.map(m=>'<div>#'+m.batch+' · '+esc(m.assumptions)+' / '+esc(m.skipped)+'</div>').join('')+'</div>')
+       report.depths.forEach(({chars,min,steps,weak},i)=>{
+         if(!weak)return
+         const key='boost'+i
+         box.insertAdjacentHTML('beforeend','<div class="m-depth">'+tr('mThin',i+1,steps,chars,min)+' '+button(key,t('mBoost'),'small')+'</div>')
+         actions[key]=async hit=>{
+           const origin=notes.origins.lessons[i]||{batch:notes.origins.batch,index:i+1}
+           const [start,end]=notes.spans.get(origin.batch)
+           const original=area.value.slice(start,end)
+           const full=Planner.create({...d,task:'Lesson',quick:false},lang)
+           const batch=full.batches[origin.batch-1]||full.batches[0]
+           const request=tr('mRewrite',origin.index)+'\n'+batch.prompt+'\n'+original
+           try{
+             await navigator.clipboard.writeText(request)
+             if(ticket!==revision||!area.isConnected)return
+             hit.textContent=t(notes.batchTotal?'mReplace':'mSelected')
+             if(batch.scan&&!hit.nextElementSibling)hit.insertAdjacentHTML('afterend','<small class="m-scan">'+esc(batch.scan)+'</small>')
+             area.focus({preventScroll:true});area.setSelectionRange(start,end)
+           }catch{
+             const field=box.ownerDocument.createElement('textarea')
+             field.value=request;hit.after(field);field.select()
+           }
+         }
+       })
        function ready(){
          const lessons=value.lessons.length
          foot.innerHTML=prev+button('fight',t('mFight'),lessons?'':'gold')+(lessons?button('learn',t('mGo'),'gold'):'')
@@ -408,14 +518,30 @@ const Materials=(()=>{
            const candidate=choice==='update'?replaceUnit(collision,u):{...state,units:state.units.concat(u)}
            state=Vault.inspect(candidate)
            await save()
-           dialog.onclose=null;keep('wizard','');if(!hadMaterials)Adventure.mark(1)
+           dialog.onclose=null
+           keep('wizard',job.volume<job.volumes?JSON.stringify({...d,reply:'',cuts:[],titleEdit:undefined,attachments:undefined,volume:job.volume+1,step:2,open:false}):'');if(!hadMaterials)Adventure.mark(1)
            enter(route,u.id);notify('reviewHint')
          }catch(err){foot.innerHTML=prev;problem(err,value)}
          finally{dialog.inert=false}
        }
        actions.fight=()=>commit('fight')
        actions.learn=()=>commit('learn')
-     }catch(e){problem(e,value)}
+     }catch(e){
+       if(job.fixed&&notes.batchTotal&&notes.batchTotal!==job.batches.length)
+         return problem({code:'mMismatchPlan'})
+       if(pasted&&e.code==='batchConflict'&&notes.conflictRanges){
+         try{
+           const change=updatedPaste(d.reply,notes.conflictRanges,job)
+           undoText=change.before
+           area.value=change.after
+           check()
+           updated.innerHTML=esc(tr('mUpdatedBatch',change.numbers.join(', ')))+button('undoBatch',t('undo'),'small')
+           updated.scrollIntoView({block:'nearest'})
+           return
+         }catch(invalid){e=invalid}
+       }
+       problem(e,value)
+     }
    }
    check()
  }

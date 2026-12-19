@@ -1,6 +1,6 @@
 # 刷框架 · Study Dungeon · 学習ダンジョン
 
-[3.4.0 發布頁 · Release · リリース](https://github.com/yc0935019269cloud-create/study-dungeon/releases/tag/v3.4.0) · [3.4.0 更新說明 · Release notes · 更新情報](CHANGELOG.md)
+[3.5.0 發布頁 · Release · リリース](https://github.com/yc0935019269cloud-create/study-dungeon/releases/tag/v3.5.0) · [3.5.0 更新說明 · Release notes · 更新情報](CHANGELOG.md)
 
 ## 作者與原創
 
@@ -16,9 +16,15 @@
 
 **把自己的練習題帶進地牢。選職業、養夥伴，用答題和技能挑戰三章深淵。**
 
-![3.4.0 新玩家營地，並列「先玩三題」與「用自己的題」](docs/camp.png)
+![新玩家營地，並列「先玩三題」與「用自己的題」](docs/camp.png)
 
-**3.4.0**　到「☰ → 教材 → 新增教材」複製繁中、英文或日文提示詞，可生成多題型教材與詳解。先保存計畫，逐次回「下一批」。中斷時可在新對話貼上完整計畫與「續做第 3 批」（換成需要的批號），嘗試接續。[分批與媒體說明](docs/多媒體單元.md)
+**3.5.0 · 用整份講義分課學習**
+
+1. 到 ☰ → 教材 → 新增教材，選取 PDF 或貼上文字。網站在瀏覽器本機抽字、依章節切段並保留草稿。請核對頁碼與公式，可在新行加「## 標題」分課。沒有自動辨識掃描或手寫內容，能附圖就附，也可先學可讀的文字。
+2. 選「完整學習」看原理、比較、例題與練習，或選「重點速讀」。每批提示詞都含該段原文，移除個資後再自行貼到 AI。中斷時重新複製所需批次，換對話也能繼續。
+3. 依序貼回回覆，核對推定條件與略過頁面。網站會檢查篇幅與練習結構。偏短時按「補強這一課」，把新版貼在末尾，同批號可更新並復原。
+
+[分批與媒體說明](docs/多媒體單元.md)
 
 免費版可能要求登入，並限制使用次數或讀圖能力。
 
@@ -27,7 +33,7 @@
 ### 開始使用
 
 1. 直接開啟網站或解壓後雙擊 **index.html**。首次選好夥伴，點「先玩三題」挑戰三道高中物理，或點「用自己的題」新增教材。試玩可立即重試，不寫入個人進度。
-2. 在「新增教材」選任務並貼上去除個資的筆記。複製提示詞交給慣用的 AI，先核對大綱，再逐次回「下一批」。把整段教材回覆貼回第 3 步或選檔，核對後選「開始學習」或「直接刷題」。草稿保存在這個瀏覽器，新增成功時清除。
+2. 材料備妥後，依上方步驟分課、預覽，選「開始學習」或「直接刷題」。每冊存好後可重新開啟精靈接續。
 3. 從 ☰ 開啟「教材」。題量大時選 **連結電腦裡的教材資料夾**。選資料夾或檔案、核對清單，再按「開啟並記住來源」。下次按「重新讀取」，必要時重新授權。這個模式只讀，保留來源權限、內容識別碼與進度，題文只在當次記憶體。建議 Chrome／Edge，無法保存權限時可重選資料夾。原檔改名或搬移後選回相同內容即可，修改內容會視為新版本。請另行保留原檔。
 4. 匯入後按 ⌂ 回營地。營地選自由遠征、冒險地圖或深淵遠征。職業技能從 2 級起每兩級開一招。右上角 ☰ 可切換繁中、英文、日文，地牢內同步切換，題幹、選項和詳解保留原文。部分英日文字為機器翻譯初稿，尚待逐句校對。「設定與存檔 → 進階 → 舊版快速練習」保留獨立的角色與魂晶。
 5. **計算紙**　一般數學、物理戰鬥會自動開紙，也能從 ☰ 手動開啟。拖曳標題列移動，拖曳邊緣或角落縮放，按「停靠」恢復位置和大小。每一筆都會重啟職業攻擊姿勢與武器效果，快速連寫時合併長特效與聲音。筆擊模式下每筆造成攻擊力 2% 傷害，50 筆反擊一次。本題有筆擊時正解主擊為 100% 並補回本題筆傷，其他技能和夥伴效果另計。回營地可續打。
@@ -40,9 +46,9 @@ Unzip and open **index.html**. Choose EN and a companion. On your first visit, s
 
 Open ☰ → **Materials** → **Add materials**.
 
-1. Choose a task and paste notes without personal details.
-2. Copy the prompt to your AI chat, save the outline and reply “Next batch” each time. If interrupted, try resuming in a new chat with the plan, source and images.
-3. Paste the replies, check the preview and start a lesson or quiz.
+1. Select PDFs or paste notes. Your browser extracts text, splits chapters and saves a local draft. Check page breaks and formulas. Start a line with **## Title** to mark a lesson. Attach images for scans if available. There is no automatic OCR.
+2. Choose **Quick read** or **Full lesson**. Every prompt includes its source excerpt. Remove personal details before sharing anything with an AI. To resume in a new chat, copy the batch you need.
+3. Paste replies in order. Check assumptions and skipped pages. The wizard checks lesson length and practice structure. For a short lesson, choose **Expand this lesson**. Paste the new reply at the end to replace the matching batch. You can undo the change.
 
 For larger collections choose **Link a local folder**. Keep linked files separately. Chrome or Edge is recommended.
 
@@ -62,9 +68,9 @@ The local tutor downloads a 429 MB model on first use. Personal API proxies and 
 
 ☰ →「教材」→「教材を追加」を開きます。
 
-1. 課題を選び、個人情報を除いたノートを貼ります。
-2. 指示文をコピーして AI に渡し、目次を保存して毎回「次のバッチ」と返信します。中断時は保存した計画を別の会話に貼って再開を試してください。
-3. 回答を貼り、内容を確認して学習か演習を始めます。
+1. PDF を選ぶかノートを貼ります。ブラウザー内で本文を抽出し、章ごとに分け、下書きを端末に保存します。ページと数式を確認し、必要なら行頭の「## 見出し」で区切ります。自動 OCR はありません。スキャン画像の添付は任意です。
+2. 「要点のみ」か「しっかり学習」を選びます。毎回の指示文には該当箇所の原文が入ります。個人情報を除いてから AI に貼ってください。必要な回をコピーし直せば新しい会話でも再開できます。
+3. 回答を順に貼り、前提や省略ページを確認します。本文の長さと練習の構成をチェックし、短い課には「この課を補強」を使えます。新しい回答を末尾に貼ると同じ回が更新され、元に戻すこともできます。
 
 大きな教材は「教材」からフォルダーを連携してください。原本は別に保管してください。
 

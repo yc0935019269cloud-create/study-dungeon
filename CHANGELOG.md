@@ -1,3 +1,37 @@
+# Study Dungeon 3.5.0 · 刷題地牢 · 学習ダンジョン
+
+[3.5.0 發布頁 · Release · リリース](https://github.com/yc0935019269cloud-create/study-dungeon/releases/tag/v3.5.0) · [離線下載 · Offline · オフライン版](https://github.com/yc0935019269cloud-create/study-dungeon/releases/download/v3.5.0/study-dungeon.zip)
+
+## 繁體中文
+
+- **本機切章**　選取 PDF 或貼上文字，先核對章節與頁碼。沒有自動 OCR，掃描頁可另附圖片。
+- **換對話接續**　每批提示詞附上該段原文，重新複製需要的批次即可繼續。網站不會自動把教材送給外部 AI，貼上前請先移除個資。
+- **兩種深度**　選「重點速讀」或「完整學習」。網站檢查篇幅與練習結構，偏短時可按「補強這一課」，新版貼在末尾即可更新同批號，也可復原。
+
+AI 仍可能教錯。請核對原文、公式與略過頁面，也可用「第二遍核對」。升級前建議在設定與存檔下載備份，連結的教材另存原檔。
+
+## English
+
+- **Local chapter splitting** extracts PDF text in your browser. Review headings and page numbers. Images for scanned pages are optional. There is no automatic OCR.
+- **Resume in a new chat** by copying the batch you need. Each prompt includes its source excerpt. The site does not send materials to an external AI automatically. Remove personal details before sharing.
+- **Quick read or Full lesson** lets you choose the depth. The wizard checks length and practice structure. Choose **Expand this lesson** if it is too short. Paste the revision at the end to update the matching batch, with undo.
+
+AI can make mistakes. Check the source, formulas and skipped pages, and try **Second review**. Back up your progress before upgrading and keep linked files separately.
+
+## 日本語
+
+- **端末で章ごとに分割**　ブラウザー内で PDF の本文を抽出します。見出しとページ番号を確認してください。自動 OCR はなく、スキャン画像の添付は任意です。
+- **新しい会話で再開**　必要な回をコピーし直すと、該当する原文も含まれます。外部 AI への自動送信はありません。貼り付ける前に個人情報を除いてください。
+- **要点のみ／しっかり学習**　本文の長さと練習の構成をチェックします。短い課は「この課を補強」を選び、新しい回答を末尾に貼ると同じ回が更新されます。元に戻すこともできます。
+
+AI は間違えることがあります。原文や数式、省略ページを確認し、「再チェック」もご利用ください。更新前に進捗をバックアップし、連携ファイルは別に保管してください。
+
+---
+
+**蘇白 · Apache-2.0**　玩家請解壓 `study-dungeon.zip`，開啟 `index.html`。 / Unzip `study-dungeon.zip` and open `index.html` to play. / プレイするには `study-dungeon.zip` を解凍して `index.html` を開いてください。
+
+---
+
 # Study Dungeon 3.4.0 · 刷題地牢 · 学習ダンジョン
 
 [3.4.0 發布頁 · Release · リリース](https://github.com/yc0935019269cloud-create/study-dungeon/releases/tag/v3.4.0) · [離線下載 · Offline · オフライン版](https://github.com/yc0935019269cloud-create/study-dungeon/releases/download/v3.4.0/study-dungeon.zip)

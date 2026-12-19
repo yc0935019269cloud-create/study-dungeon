@@ -5,6 +5,11 @@
 ~~~powershell
 python -B -X utf8 tools/bundle.py
 python -B -X utf8 tests/audit.py
+node --test tests/planner.test.cjs
+# 長教材測試另需 PyMuPDF，內容為自製練習單，不呼叫外部 AI。
+python -B -X utf8 tests/long_materials.py
+# 長單行、雙欄、同頁跨段、批次越界及三語貼回更新與復原。
+python -B -X utf8 tests/material_edges.py
 python -B -X utf8 tests/browser.py
 python -B -X utf8 tests/realm.py
 python -B -X utf8 tests/boundary.py
