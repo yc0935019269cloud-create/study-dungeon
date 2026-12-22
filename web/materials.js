@@ -22,7 +22,7 @@ const Materials=(()=>{
    const doc=w.document,dialog=doc.createElement('dialog')
    dialog.id='materials';dialog.className='panel';dialog.setAttribute('translate','no')
    dialog.setAttribute('aria-labelledby','materialTitle')
-   dialog.innerHTML='<div class="m-head"><h2 id="materialTitle">'+w.bookIcon(66,32)+title+'</h2>'+button('close','×','small')+'</div><div class="m-body"></div><div class="m-foot"></div>'
+   dialog.innerHTML='<div class="m-head"><h2 id="materialTitle">'+w.bookIcon(66,32)+title+'</h2>'+button('close','✕','small')+'</div><div class="m-body"></div><div class="m-foot"></div>'
    doc.body.append(dialog)
    const find=s=>dialog.querySelector(s)
    const actions={close:()=>dialog.close()}
@@ -47,6 +47,7 @@ const Materials=(()=>{
    }
    w.addEventListener('pagehide',cleanup)
    dialog.addEventListener('close',cleanup)
+   dialog.addEventListener('close',w.bookLock(),{once:true})
    dialog.showModal()
    return {dialog,find,actions,body:find('.m-body'),foot:find('.m-foot')}
  }
@@ -597,7 +598,7 @@ const Materials=(()=>{
          await save();enter('library')
        }
        actions['delete'+i]=async()=>{
-         if(!confirm(t('mRemove')+'\n'+u.title))return
+         if(!await w.bookConfirm(t('mRemove'),u.title))return
          try{state=Vault.inspect(replaceUnit(u,null));await save();enter('library')}
          catch{w.bookToast(t('mBusy'))}
        }
@@ -615,13 +616,13 @@ const Materials=(()=>{
      folder.scrollIntoView({block:'nearest'})
      find('[data-action=reconnect]')?.click()
    }
-   body.onclick=e=>{
+   body.onclick=async e=>{
      const hit=e.target.closest('[data-action]')
      if(!hit)return
      const [action,kind]=hit.dataset.action.split(':')
      if(action==='relink')return reconnect()
      if(action==='discard'){
-       if(!confirm(t('discardConfirm')))return
+       if(!await w.bookConfirm(t('discard'),t('discardConfirm')))return
        if(kind==='quick')state.run=null
        else delete state.realm.qg_realm_run
        save();enter('library');return
@@ -655,13 +656,21 @@ const Materials=(()=>{
      }
    }catch(err){body.textContent=t(err.code||'backupErr')}
  }
+ function reuse(w){
+   const dialog=w.document.querySelector('#materials[open]')
+   if(!dialog)return false
+   if(!dialog.contains(w.document.activeElement))dialog.focus({preventScroll:true})
+   return true
+ }
  function open(w,route,file){
+   if(reuse(w))return
    if(route==='library'||route==='reconnect')return library(w,route==='reconnect')
    if(personal)return
    if(route==='restore')return restore(w,file)
    wizard(w)
  }
  function ready(w,target){
+   if(reuse(w))return
    if(target?.route==='create'&&!personal)return wizard(w)
    if(target?.route==='learn'||target?.route==='fight'||target?.route==='settings')return w.bookStart(target.route,target.id)
    if(target?.route==='library'&&!draft().open)return library(w)

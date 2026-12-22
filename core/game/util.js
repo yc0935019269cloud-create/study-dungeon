@@ -146,13 +146,14 @@ const U = (() => {
     };
   }
   function containModal(bg, close) {
-    const unlock = lockPageScroll(), viewport = window.visualViewport, root = $('#modalRoot');
+    const unlock = lockPageScroll(), viewport = window.visualViewport, root = bg.parentNode;
     const fit = () => {
       const v = viewport;
       Object.assign(bg.style, { top: (v?.offsetTop || 0) + 'px', left: (v?.offsetLeft || 0) + 'px', width: (v?.width || innerWidth) + 'px', height: (v?.height || innerHeight) + 'px' });
     };
     const observer = new MutationObserver(() => { if (!bg.isConnected) close(); });
     observer.observe(root, { childList: true });
+    if (root.id === 'materials') observer.observe(document.body, { childList: true });
     containedModals.add(close);
     window.addEventListener('resize', fit); viewport?.addEventListener('resize', fit); viewport?.addEventListener('scroll', fit); fit();
     return () => {
@@ -160,21 +161,39 @@ const U = (() => {
       window.removeEventListener('resize', fit); viewport?.removeEventListener('resize', fit); viewport?.removeEventListener('scroll', fit); unlock();
     };
   }
-  function clearModals() { [...containedModals].forEach(close => close()); $('#modalRoot').replaceChildren(); }
+  function clearModals() { [...containedModals].reverse().forEach(close => close()); $('#modalRoot').replaceChildren(); }
 
   /* modal({title, body(html|node), buttons:[{label, cls, onClick, close}], narrow, closable, contained}) */
+  let modalId = 0;
   function modal(opt) {
-    const bg = h(`<div class="modal-bg ${opt.contained ? 'modal-contained' : ''}"><div class="modal panel ${opt.narrow ? 'narrow' : ''}"></div></div>`);
+    const opener = document.activeElement;
+    const host = $('#materials[open]') || $('#modalRoot');
+    const bg = h(`<div class="modal-bg modal-contained"><div class="modal panel ${opt.narrow ? 'narrow' : ''}"></div></div>`);
     const box = bg.firstElementChild;
-    const header = opt.contained ? h('<div class="modal-header"></div>') : box;
-    if (opt.contained) box.appendChild(header);
-    if (opt.title) header.appendChild(h(`<h2>${opt.title}</h2>`));
+    const header = h('<div class="modal-header"></div>');
+    box.appendChild(header);
+    box.tabIndex = -1;
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    if (opt.title) {
+      const title = h(`<h2>${opt.title}</h2>`);
+      title.id = 'modalTitle' + ++modalId;
+      header.appendChild(title);
+      box.setAttribute('aria-labelledby', title.id);
+    } else box.setAttribute('aria-label', document.title);
     const body = document.createElement('div');
-    if (opt.contained) body.className = 'modal-scroll';
+    body.className = 'modal-scroll';
     if (typeof opt.body === 'string') body.innerHTML = opt.body; else if (opt.body) body.appendChild(opt.body);
     box.appendChild(body);
     let cleanup = () => {}, closed = false;
-    const close = () => { if (closed) return; closed = true; cleanup(); bg.remove(); opt.onClose && opt.onClose(); };
+    const close = () => {
+      if (closed) return;
+      closed = true;
+      const active = bg === host.lastElementChild;
+      cleanup(); bg.remove();
+      if (active && opener?.isConnected) opener.focus({preventScroll:true});
+      opt.onClose?.();
+    };
     if (opt.closable !== false) {
       const x = h(`<button class="px-btn small close" aria-label="關閉視窗">✕</button>`);
       x.onclick = close; header.appendChild(x);
@@ -189,13 +208,29 @@ const U = (() => {
       });
       box.appendChild(row);
     }
-    $('#modalRoot').appendChild(bg);
-    if (opt.contained) cleanup = containModal(bg, close);
+    host.appendChild(bg);
+    const release = containModal(bg, close);
+    const controls = () => [...box.querySelectorAll('button,input,textarea,select,summary,a[href],[tabindex]')]
+      .filter(el => el.tabIndex >= 0 && !el.disabled && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
+    const key = e => {
+      if (bg !== host.lastElementChild || $('.img-zoom,.gl-pop') || (host.id !== 'materials' && $('dialog[open]'))) return;
+      if (e.key === 'Escape') {
+        e.preventDefault(); e.stopImmediatePropagation();
+        if (opt.closable !== false || opt.cancelable) close();
+      } else if (e.key === 'Tab') {
+        const items = controls(), i = items.indexOf(document.activeElement);
+        e.preventDefault(); e.stopImmediatePropagation();
+        (items[i < 0 ? 0 : (i + (e.shiftKey ? -1 : 1) + items.length) % items.length] || box).focus();
+      }
+    };
+    window.addEventListener('keydown', key, true);
+    cleanup = () => { window.removeEventListener('keydown', key, true); release(); };
+    (opt.cancelable ? controls()[0] : box)?.focus({preventScroll:true});
     return { el: box, body, close };
   }
   function confirm(title, msg) {
     return new Promise(res => {
-      modal({ title, body: `<p>${msg}</p>`, narrow: true, closable: false, buttons: [
+      modal({ title, body: `<p>${msg}</p>`, narrow: true, closable: false, cancelable: true, onClose: () => res(false), buttons: [
         { label: '取消', onClick: () => res(false) },
         { label: '確定', cls: 'gold', onClick: () => res(true) }] });
     });
@@ -304,7 +339,7 @@ const U = (() => {
     }
     return `<span class="dg-pin term-pin${v.mark === 'dot' ? ' term-pin-dot' : ''}" style="left:${x}%;top:${y}%" aria-label="位置"></span>`;
   }
-  return { img, sameAns, $, $$, esc, h, rnd, chance, pick, shuffle, pickN, clamp, sleep, pct, md, toast, modal, clearModals, confirm, grip, termMark };
+  return { img, sameAns, $, $$, esc, h, rnd, chance, pick, shuffle, pickN, clamp, sleep, pct, md, toast, modal, lockPageScroll, clearModals, confirm, grip, termMark };
 })();
 
 /* 懸停提示：有 data-tip 或 title 的元素，滑鼠移上去立即顯示像素風提示框（手機點一下顯示） */

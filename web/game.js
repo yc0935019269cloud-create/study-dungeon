@@ -882,7 +882,8 @@ addEventListener('DOMContentLoaded',async()=>{state=await Vault.open();await Lin
   }
   screen=location.hash==='#quick'||Vault.rescue()?'camp':'adventure'
   if(screen==='adventure'&&location.hash==='#library')arg={route:'library'}
-  render()})
+  render()
+  if(screen!=='adventure')finishBoot()})
 
 // This bridge never exposes the API key to a frame. Proxy use is opt-in for this tab.
 window.Tutor=(()=>{

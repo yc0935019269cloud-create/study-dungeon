@@ -47,3 +47,9 @@ body:not(.playing){display:flex;flex-direction:column}
 #classicControls{order:1;margin:8px auto 16px;width:min(1140px,95%)}
 #classicControls>.row{justify-content:center}
 #classicControls #tools>div{top:auto;bottom:100%}
+
+#boot { position:fixed; inset:0; z-index:9999; display:grid; place-content:center; text-align:center; background:#171321; color:#ffda73; font:18px/1.6 system-ui,sans-serif }
+#boot strong::before { content:''; display:block; width:12px; height:12px; margin:0 auto 24px; background:currentColor; box-shadow:-20px 0 #966e3c,20px 0 #fff2c6; animation:bootPulse 1s steps(3) infinite alternate }
+@keyframes bootPulse { to { transform:translateY(-8px); color:#fff2c6 } }
+@media(prefers-reduced-motion:reduce){ #boot strong::before { animation:none } }
+#boot button { min-height:44px; background:#ffda73; color:#30200a; font:inherit; cursor:pointer }

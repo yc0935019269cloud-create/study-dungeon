@@ -64,7 +64,25 @@ const QV = (() => {
     let picked = new Set(), locked = false;
     // nextKey 延遲 250ms 才掛上；在這之前就按了「繼續」或換題時要取消，不然會留下一個永遠拿不掉的 keydown（抓著舊題目的畫面）
     let nkT = 0;
-    const armNext = () => { clearTimeout(nkT); nkT = setTimeout(() => document.addEventListener('keydown', nextKey), 250); };
+    const armNext = () => {
+      clearTimeout(nkT);
+      nkT = setTimeout(() => document.addEventListener('keydown', nextKey), 250);
+      // 只在判定剛插入時對齊一次，避免拉回正在閱讀詳解的人。
+      requestAnimationFrame(() => {
+        const next = container.querySelector('.next-btn');
+        if (!next?.isConnected) return;
+        const pane = next.closest('.modal-scroll');
+        const bounds = pane?.getBoundingClientRect();
+        const stage = document.querySelector('.stage-wrap') || document.querySelector('#topbar');
+        const pad = document.querySelector('#padPanel:not([hidden])')?.getBoundingClientRect();
+        const r = next.getBoundingClientRect();
+        const top = bounds?.top ?? stage?.getBoundingClientRect().bottom ?? 0;
+        const bottom = bounds?.bottom ?? (pad && pad.left < r.right && pad.right > r.left ? pad.top : innerHeight);
+        const verdict = container.querySelector('.verdict').getBoundingClientRect();
+        const delta = r.bottom > bottom ? r.bottom - bottom + 6 : verdict.top < top ? verdict.top - top - 6 : 0;
+        if (delta) (pane || window).scrollBy({top:delta, behavior:'instant'});
+      });
+    };
     const dropNext = () => { clearTimeout(nkT); document.removeEventListener('keydown', nextKey); };
     const elim = new Set(opts.elim || []);
 

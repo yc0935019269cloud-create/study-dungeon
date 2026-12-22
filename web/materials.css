@@ -96,3 +96,6 @@ body:has(.m-guide) #toastRoot{top:auto;bottom:16px}
 #batchUpdate:not(:empty){display:flex;align-items:center;gap:12px;color:#92e88d}
 .m-batch span[role=status]{color:#92e88d}
 .m-batch+.m-batch{border-top:1px solid var(--line);padding-top:6px;margin-top:8px}
+
+#materials [data-m=close] { width:var(--control); height:var(--control); flex:none; padding:0 }
+#materials .modal-bg { z-index:2 }
