@@ -807,7 +807,20 @@ const Screens = (() => {
     const draw = () => {
       const l = list();
       U.$('#cnt').textContent = `共 ${l.length} 題`;
-      const ql = U.$('#ql'); ql.innerHTML = l.length ? '' : '<p class="dim center">這裡空空的。去地牢冒險吧！</p>';
+      const ql = U.$('#ql'); ql.replaceChildren();
+      for (const id of ['rerun', 'drill']) U.$('#' + id).disabled = !l.length;
+      U.$('#clean').disabled = !Object.values(Store.wrong).some(w => w.done);
+      if (!l.length) {
+        const filtered = Object.keys(Store.wrong).some(id => Store.Q[id]);
+        ql.innerHTML = `<div class="center"><p>${filtered ? '這個條件下沒有題目' : '目前沒有錯題'}</p>
+          <button class="px-btn gold">${filtered ? '清除篩選' : '去刷題'}</button></div>`;
+        ql.querySelector('button').onclick = () => {
+          if (!filtered) return App.go('bank');
+          state.subjects = []; state.types = []; state.mode = 'all';
+          U.$$('#fsj .chip,#ft .chip,#fm .chip').forEach(c => c.classList.toggle('on', c.dataset.v === 'all'));
+          draw();
+        };
+      }
       l.slice(0, 200).forEach(q => {
         const r = qrow(q);
         const b = U.h(`<button class="px-btn small">${Store.wrong[q.id].done ? '移除' : '標記掌握'}</button>`);
@@ -1357,11 +1370,6 @@ const Screens = (() => {
   function settings() {
     const st = Store.settings;
     scr().innerHTML = `<div class="panel" style="max-width:720px;margin:0 auto"><h2>設定與存檔</h2>
-      <div class="panel dark mb">
-        <div>目前版本　${Realm.classic?'原版戰鬥':'共用核心 3.6.0'}</div>
-        <p class="small-t dim">切換後會重新載入，沿用這台裝置的進度。建議先匯出存檔。</p>
-        <a id="switchCore" href="#" class="px-btn small">${Realm.classic?'使用筆擊戰鬥':'切回原版戰鬥'}</a>
-      </div>
       <label class="row"><input type="checkbox" id="s1" ${st.autoExplain ? 'checked' : ''}> 答對後也自動展開詳解</label>
       <label class="row mt"><input type="checkbox" id="s2" ${st.confirmSingle ? 'checked' : ''}> 單選題需按「確認作答」才送出（避免誤觸）</label>
       <label class="row mt"><input type="checkbox" id="autoInteractive"> 自動執行記住的互動頁</label>
@@ -1384,7 +1392,13 @@ const Screens = (() => {
       <button class="px-btn" id="demoMini">${parent.Adventure.demo?'離開試玩':'試玩範例'}</button></div></details>
       <hr class="px"><h3>備份</h3><p class="dim small-t">教材與進度只存在這個瀏覽器，換裝置前先下載備份。</p>
       <div class="row"><button class="px-btn blue" id="ex">下載備份</button><label class="px-btn">還原備份<input type="file" id="im" accept=".json" hidden></label>
-      <button class="px-btn" id="checkpoint">下載還原前備份</button></div></div>`;
+      <button class="px-btn" id="checkpoint">下載還原前備份</button></div>
+      <div class="panel dark mb">
+        <div>目前版本　${Realm.classic?'原版戰鬥':'共用核心 3.6.1'}</div>
+        <p class="small-t dim">切換後會重新載入，沿用這台裝置的進度。建議先匯出存檔。</p>
+        <a id="switchCore" href="#" class="px-btn small">${Realm.classic?'使用筆擊戰鬥':'切回原版戰鬥'}</a>
+      </div>
+      </div>`;
     U.$('#s1').onchange = e => { st.autoExplain = e.target.checked; Store.saveSettings(); };
     U.$('#s2').onchange = e => { st.confirmSingle = e.target.checked; Store.saveSettings(); };
     U.$('#sPfx').onchange = e => { st.pfx = e.target.checked; Store.saveSettings(); };

@@ -1,6 +1,6 @@
 # 刷框架 · Study Dungeon · 学習ダンジョン
 
-[3.6.0 發布頁 · Release · リリース](https://github.com/yc0935019269cloud-create/study-dungeon/releases/tag/v3.6.0) · [3.6.0 更新說明 · Release notes · 更新情報](CHANGELOG.md)
+[3.6.1 發布頁 · Release · リリース](https://github.com/yc0935019269cloud-create/study-dungeon/releases/tag/v3.6.1) · [3.6.1 更新說明 · Release notes · 更新情報](CHANGELOG.md)
 
 ## 作者與原創
 
@@ -17,6 +17,10 @@
 **把自己的練習題帶進地牢。選職業、養夥伴，用答題和技能挑戰三章深淵。**
 
 ![新玩家營地，並列「先玩三題」與「用自己的題」](docs/camp.png)
+
+**3.6.1 · 手機作答與操作改善**
+
+計算紙開著也能選答案。作答後會自動顯示判定和「繼續」，載入時間較長時可以重新載入。
 
 **3.6.0 · 互動教材**
 
@@ -52,6 +56,10 @@
 
 ### English
 
+**3.6.1**
+
+Choose an answer with the scratchpad open on your phone. The verdict and Continue button come into view after you answer. Slow loads now offer a retry.
+
 **3.6.0**
 
 - **Glossary pop-ups**　Select an underlined term for word parts, meaning and related structures. Open a matching diagram when one is available.
@@ -81,6 +89,10 @@ Use **Free expedition** for a short run or **Abyss expedition** for three chapte
 The local tutor downloads a 429 MB model on first use. Personal API proxies and YouTube are optional.
 
 ### 日本語
+
+**3.6.1**
+
+スマートフォンで計算用紙を開いたまま解答できます。解答後は判定と「続ける」が表示され、読み込みが遅いときは再読み込みできます。
 
 **3.6.0**
 

@@ -17,7 +17,7 @@ with sync_playwright() as pl,tempfile.TemporaryDirectory() as td:
  p.set_default_timeout(6500)
  errors=[]
  p.on('pageerror',lambda e:errors.append(str(e)))
- p.on('dialog',lambda d:d.accept())
+ p.on('dialog',lambda d:(errors.append(d.message),d.dismiss()))
  f=p.frame_locator('#adventure')
  click=lambda key:f.locator('[data-m="'+key+'"]').click()
  def menu(key):
@@ -49,7 +49,7 @@ with sync_playwright() as pl,tempfile.TemporaryDirectory() as td:
   assert p.evaluate('state.units.length')==count
   menu('libraryMini')
  assert p.evaluate('state.units.map(u=>u.title)')==['update','copyAs']
- click('more1');click('delete1')
+ click('more1');click('delete1');f.locator('#materials .modal > .row .gold').click()
  expect(f.locator('.m-book')).to_have_count(1)
  click('close');menu('setMini')
  obj=save('#ex')

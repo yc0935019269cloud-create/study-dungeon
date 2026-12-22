@@ -9,6 +9,15 @@ window.Adventure=(()=>{
   frame.id='adventure';frame.title=t('adventure');frame.srcdoc=adventureDocument
   const target=arg
   frame.addEventListener('load',()=>{if(frame?.isConnected)Materials.ready(frame.contentWindow,target)},{once:true})
+  if(document.querySelector('#boot')){
+    const current=frame
+    const ready=()=>{
+      if(!current.isConnected)return
+      if(current.contentDocument?.querySelector('#camp,.starter-dialog button,#materials[open] button,#qpanel,.lp-body,#switchCore'))finishBoot()
+      else requestAnimationFrame(ready)
+    }
+    requestAnimationFrame(ready)
+  }
   main.replaceChildren(frame)
  }
  function owns(w){return frame?.isConnected&&frame.contentWindow===w}

@@ -129,7 +129,7 @@ const AI = (() => {
     try{
       const msg=[previous,prompt].filter(Boolean).join('\n')
       if(parent.Tutor.proxy){
-        if(!confirm(tr('將以下內容送給你的代理，可能收費。','Send this to your proxy? Fees may apply.','以下を送信しますか？料金がかかる場合があります。')+'\n'+parent.Tutor.config().url+'\n\n'+msg)){S.msgs.splice(-2);inp.value=text;return}
+        if(!await U.confirm(tr('將以下內容送給你的代理，可能收費。','Send this to your proxy? Fees may apply.','以下を送信しますか？料金がかかる場合があります。'),U.esc(parent.Tutor.config().url+'\n\n'+msg).replaceAll('\n','<br>'))){S.msgs.splice(-2);inp.value=text;return}
         paint(await parent.Tutor.send(msg,ctrl.signal))
       }else{
         const output=await parent.LocalTutor.ask(msg,parent.Adventure.language,

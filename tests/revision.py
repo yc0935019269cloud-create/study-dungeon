@@ -16,7 +16,7 @@ with sync_playwright() as pl,tempfile.TemporaryDirectory() as td:
  b=SilentEdge(pl)
  errors=[]
  def page(url):
-  p=b.new_page();p.set_default_timeout(6000);p.on('dialog',lambda d:d.accept());p.on('pageerror',lambda e:errors.append(str(e)));p.goto(manager(url))
+  p=b.new_page();p.set_default_timeout(6000);p.on('dialog',lambda d:(errors.append(d.message),d.dismiss()));p.on('pageerror',lambda e:errors.append(str(e)));p.goto(manager(url))
   p.wait_for_selector('[data-action=restore]');return p
  def act(a):action(p,a)
  def wait(a):p.wait_for_selector('[data-action="'+a+'"]')
@@ -154,9 +154,21 @@ with sync_playwright() as pl,tempfile.TemporaryDirectory() as td:
   assert not p.locator('[data-action^="discard:"]').count()
   f=dungeon();f.click('[data-go=continue]');f.wait_for_selector('#qpanel');act('camp')
   refresh();load(changed)
+  p.locator('[data-action=bind]').wait_for(state='detached')
+  wait('discard:quick');wait('discard:realm')
   saved=p.evaluate('[state.records,state.realm.qg_realm_profile,state.realm.qg_realm_qstats]')
-  act('discard:quick');wait('discard:realm')
-  act('discard:realm');flush()
+  # 舊快速練習入口會把缺檔局導回舊版清單。保留當下的連結，改從遊戲教材清單驗證。
+  p.evaluate("Materials.enter('library')")
+  game=p.frame_locator('#adventure')
+  for kind in ('quick','realm'):
+   choice=game.locator('[data-action="discard:'+kind+'"]')
+   choice.click()
+   game.locator('#materials .modal > .row .gold').click()
+   choice.wait_for(state='detached')
+   game.locator('#materials[open]').wait_for()
+  flush()
+  game.locator('[data-m=close]').click()
+  act('camp')
   assert not p.evaluate('state.run||state.realm.qg_realm_run')
   assert saved==p.evaluate('[state.records,state.realm.qg_realm_profile,state.realm.qg_realm_qstats]')
   p.locator('[data-action^="run:"]').first.click();act('camp');f=dungeon();f.wait_for_selector('[data-go=abyss]');act('camp')

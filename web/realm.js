@@ -202,6 +202,8 @@ window.startImported=(id,ids)=>{
   else document.querySelector('.modal .gold')?.addEventListener('click',()=>setTimeout(start,300),{once:true})
 }
 
+window.bookLock=()=>U.lockPageScroll()
+window.bookConfirm=(title,text)=>U.confirm(U.esc(title),U.esc(text))
 window.bookIcon=(id,size)=>SP.icon(id,size)
 window.bookToast=text=>U.toast(text)
 window.bookStart=(route,id)=>{

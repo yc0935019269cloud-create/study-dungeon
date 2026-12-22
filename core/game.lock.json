@@ -1,5 +1,5 @@
 {
-  "version": "3.6.0",
+  "version": "3.6.1",
   "files": {
     "core/game/Ambient-CREDITS": "f0e097782fcae8f36a650f6a16b713fdca83d00f01759a34310513fe10039b8f",
     "core/game/Cubic11-LICENSE": "bdd640c94530f5845de621089875aefcaec17585dbd4dab191c97118539bf92f",
@@ -33,17 +33,17 @@
     "core/game/pfx.js": "514e90553c95678ed02bf8fe4639b820dbda1dd18818b76f35a661221b3915cc",
     "core/game/pixelfx-bundle.js": "67c4a9df409d5fd94d3a161b0ab44d350766d60ecce71fe292be1bad73999483",
     "core/game/pomo.js": "3b43f0cb0a0d393a5c456cf9e879e84ffb874273d63acde449cd2fb9069409a6",
-    "core/game/question.js": "14bd1e10b462f353cae00718f2b132a3d56937dc8b16a4517c61967f5d188bba",
+    "core/game/question.js": "669ea31efc353457e4ce02620766ce03fb6461455b02f7543f76edbf627b05df",
     "core/game/run.js": "1854faca1f6846a5b385968d5c68b2e3b145a0bbf8485e874280beda75e60a1e",
-    "core/game/screens.js": "772ddbe40d8db6a277b7712c02c4f960572ea28b784a35cedfafcd62c2e9fb9d",
+    "core/game/screens.js": "d075dcf7b1bb2d6705f648b3a65e0914953b9da475b3c3f431a00b1ebdd41b93",
     "core/game/secrets.js": "2bc4fe6da8de715382a8f530e5b1975d48550cf781e346b16f53f02c18929b38",
     "core/game/sprites.js": "f6d4a931314588a6c9b258fa2f17636db385652f954cb2c663afe47e6fc9e7cd",
     "core/game/store.js": "5a6086fd11ac0e44c97ac8f8f69e5df9b9259e75fd7dae3e74aab68df95563dd",
-    "core/game/style.css": "e284c1cf3967aecb056a92bcc22e09ed1ccad4db65fe8b6c4a830a6ebdd548bf",
+    "core/game/style.css": "7208842009e4740260d713f49e95c8bfe7229107c01584344d45eda230eba0dc",
     "core/game/tiles.js": "4364392f4c6bc3af4c1d1932beeb6e365de2e41b6bc8b328f304c8f5e50a3dbf",
     "core/game/toolmenu.js": "23c9c73addb17aa245973b2aa560d5f0ba49b38638577ff2e6bdffe370fdb5ee",
-    "core/game/tutor.js": "6924b81cf497e544b168bf7dca1abc669b1dc6af831b3a7a6235fe7ee33a08ab",
-    "core/game/util.js": "7c7da606e3cccfe3a832228087fdce593af43ade6c5cd57d35963d852e38ba4a",
+    "core/game/tutor.js": "27140ee9634a8080b8cb7ecd46fe66442e66d01e1235e22404d87f2191fb05c2",
+    "core/game/util.js": "939dce9217f939dee7c33a67c1d89b8f9efa8e54ee5e8596f4180e5ac469ab45",
     "core/game/world.js": "6f423c08931051e35684e3b88c63a53152675adb571c1e6e2ed717a8a8b9e530"
   }
 }

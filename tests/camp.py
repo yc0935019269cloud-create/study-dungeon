@@ -71,9 +71,12 @@ with sync_playwright() as pl,tempfile.TemporaryDirectory() as td:
     if r.method=='POST':sent.append(r.headers)
     route.fulfill(status=200,headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,content-type'},json={'choices':[{'message':{'content':'<img> OK fixture-secret'}}]})
    p.route('https://mock.invalid/**',handler)
-   p.on('dialog',lambda dialog:dialog.accept())
+   p.on('dialog',lambda d:(err.append(d.message),d.dismiss()))
    menu('aiMini');f.fill('#aiPanel textarea','2+2')
-   f.click('#aiPanel [data-act=send]');f.get_by_text('<img> OK ••••').wait_for()
+   f.click('#aiPanel [data-act=send]');assert not sent
+   f.click('.modal > .row button:first-child');assert not sent
+   f.click('#aiPanel [data-act=send]');assert not sent
+   f.click('.modal > .row .gold');f.get_by_text('<img> OK ••••').wait_for()
    assert not f.locator('.ai-bub img').count() and len(sent)==1
    assert 'fixture-secret' not in p.evaluate('JSON.stringify([state,localStorage])')
    assert not p.evaluate('!!Vault.rescue()')

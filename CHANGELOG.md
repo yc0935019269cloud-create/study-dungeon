@@ -1,3 +1,32 @@
+# Study Dungeon 3.6.1 · 刷題地牢 · 学習ダンジョン
+
+[3.6.1 發布頁 · Release · リリース](https://github.com/yc0935019269cloud-create/study-dungeon/releases/tag/v3.6.1) · [離線下載 · Offline · オフライン版](https://github.com/yc0935019269cloud-create/study-dungeon/releases/download/v3.6.1/study-dungeon.zip)
+
+## 繁體中文
+
+- 手機計算紙縮小預設高度，保留手動調整。答題後自動顯示判定和「繼續」。
+- 啟動時顯示載入狀態，等候 15 秒後可重新載入。載入中開啟教材精靈會保留輸入，不再重複開窗。
+- 確認視窗預設選取取消，按 Esc 關閉最上層。改善按鈕對比、鍵盤焦點、手機音量與題本間距。
+- 錯題本可清除篩選，已掌握的題目可直接移除。沿用現有進度，升級前建議先下載備份。
+
+## English
+
+- Answer on mobile with the scratchpad open. Results and Continue scroll into view when needed.
+- The loading screen offers a retry after 15 seconds. Opening the import wizard during startup preserves your draft without opening a second window.
+- Confirmations focus Cancel. Escape closes the top dialog. Improved contrast, keyboard focus, volume controls and label spacing.
+- Clear filters or remove mastered questions from the mistake log. Existing progress carries over. Back up your progress before upgrading.
+
+## 日本語
+
+- スマートフォンで計算用紙を開いたまま解答できます。必要に応じて判定と「続ける」が見える位置まで移動します。
+- 読み込みが 15 秒を超えると再読み込みできます。起動中に教材を追加しても入力内容が残り、画面が重複しません。
+- 確認画面では最初にキャンセルが選択され、Esc で一番手前の画面を閉じられます。文字の見やすさ、キーボード操作、音量調整とラベルの間隔を改善しました。
+- 間違えた問題の絞り込みを解除したり、習得済みの問題を削除したりできます。進捗は引き継がれます。更新前にバックアップをおすすめします。
+
+**蘇白 · Apache-2.0**
+
+---
+
 # Study Dungeon 3.6.0 · 刷題地牢 · 学習ダンジョン
 
 [3.6.0 發布頁 · Release · リリース](https://github.com/yc0935019269cloud-create/study-dungeon/releases/tag/v3.6.0) · [離線下載 · Offline · オフライン版](https://github.com/yc0935019269cloud-create/study-dungeon/releases/download/v3.6.0/study-dungeon.zip)

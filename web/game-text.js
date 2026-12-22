@@ -1,5 +1,9 @@
 // Traditional Chinese source -> English, Japanese. Display only.
 const GameText=Object.freeze({
+"這個條件下沒有題目":["No questions match these filters","条件に合う問題がありません"],
+"目前沒有錯題":["No mistakes yet","間違えた問題はありません"],
+"清除篩選":["Clear filters","絞り込みを解除"],
+"去刷題":["Practice","問題を解く"],
 "執行":["Run","実行"],
 "3D 互動":["3D activity","3D 体験"],
 "互動網頁":["Interactive page","操作ページ"],
