@@ -1,10 +1,10 @@
 # 刷框架 · Study Dungeon · 学習ダンジョン
 
-[3.6.1 發布頁 · Release · リリース](https://github.com/yc0935019269cloud-create/study-dungeon/releases/tag/v3.6.1) · [3.6.1 更新說明 · Release notes · 更新情報](CHANGELOG.md)
+[3.6.1 發布頁 · Release · リリース](https://github.com/Subaiyaya/study-dungeon/releases/tag/v3.6.1) · [3.6.1 更新說明 · Release notes · 更新情報](CHANGELOG.md)
 
 ## 作者與原創
 
-**蘇白**於 2026-09-27 首次提交自行構想、設計與開發的[刷題地牢（Study Dungeon）](https://github.com/yc0935019269cloud-create/xuece-quiz-framework-test-1)。[刷框架](https://github.com/yc0935019269cloud-create/study-dungeon)是其開源空白框架版本，於 2026-12-18 首次提交。
+**蘇白**於 2026-09-27 首次提交自行構想、設計與開發的[刷題地牢（Study Dungeon）](https://github.com/Subaiyaya/xuece-quiz-framework-test-1)。[刷框架](https://github.com/Subaiyaya/study-dungeon)是其開源空白框架版本，於 2026-12-18 首次提交。
 
 自 2026-12-19 本次變更起，原創程式採 [Apache-2.0](LICENSE)。先前以 MIT 發布的版本仍適用 MIT。素材與第三方授權見 [NOTICE](NOTICE)。引用資訊見 [CITATION.cff](CITATION.cff)。
 

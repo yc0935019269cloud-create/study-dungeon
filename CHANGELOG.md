@@ -1,6 +1,6 @@
 # Study Dungeon 3.6.1 · 刷題地牢 · 学習ダンジョン
 
-[3.6.1 發布頁 · Release · リリース](https://github.com/yc0935019269cloud-create/study-dungeon/releases/tag/v3.6.1) · [離線下載 · Offline · オフライン版](https://github.com/yc0935019269cloud-create/study-dungeon/releases/download/v3.6.1/study-dungeon.zip)
+[3.6.1 發布頁 · Release · リリース](https://github.com/Subaiyaya/study-dungeon/releases/tag/v3.6.1) · [離線下載 · Offline · オフライン版](https://github.com/Subaiyaya/study-dungeon/releases/download/v3.6.1/study-dungeon.zip)
 
 ## 繁體中文
 
@@ -29,7 +29,7 @@
 
 # Study Dungeon 3.6.0 · 刷題地牢 · 学習ダンジョン
 
-[3.6.0 發布頁 · Release · リリース](https://github.com/yc0935019269cloud-create/study-dungeon/releases/tag/v3.6.0) · [離線下載 · Offline · オフライン版](https://github.com/yc0935019269cloud-create/study-dungeon/releases/download/v3.6.0/study-dungeon.zip)
+[3.6.0 發布頁 · Release · リリース](https://github.com/Subaiyaya/study-dungeon/releases/tag/v3.6.0) · [離線下載 · Offline · オフライン版](https://github.com/Subaiyaya/study-dungeon/releases/download/v3.6.0/study-dungeon.zip)
 
 ## 繁體中文
 
@@ -61,7 +61,7 @@ Interactive pages run in a sandbox. We did not specifically test malicious comma
 
 # Study Dungeon 3.5.0 · 刷題地牢 · 学習ダンジョン
 
-[3.5.0 發布頁 · Release · リリース](https://github.com/yc0935019269cloud-create/study-dungeon/releases/tag/v3.5.0) · [離線下載 · Offline · オフライン版](https://github.com/yc0935019269cloud-create/study-dungeon/releases/download/v3.5.0/study-dungeon.zip)
+[3.5.0 發布頁 · Release · リリース](https://github.com/Subaiyaya/study-dungeon/releases/tag/v3.5.0) · [離線下載 · Offline · オフライン版](https://github.com/Subaiyaya/study-dungeon/releases/download/v3.5.0/study-dungeon.zip)
 
 ## 繁體中文
 
@@ -95,7 +95,7 @@ AI は間違えることがあります。原文や数式、省略ページを�
 
 # Study Dungeon 3.4.0 · 刷題地牢 · 学習ダンジョン
 
-[3.4.0 發布頁 · Release · リリース](https://github.com/yc0935019269cloud-create/study-dungeon/releases/tag/v3.4.0) · [離線下載 · Offline · オフライン版](https://github.com/yc0935019269cloud-create/study-dungeon/releases/download/v3.4.0/study-dungeon.zip)
+[3.4.0 發布頁 · Release · リリース](https://github.com/Subaiyaya/study-dungeon/releases/tag/v3.4.0) · [離線下載 · Offline · オフライン版](https://github.com/Subaiyaya/study-dungeon/releases/download/v3.4.0/study-dungeon.zip)
 
 ## 繁體中文
 
