@@ -21,6 +21,8 @@ const Vault=(()=>{
       const a=r.cfg[field]
       if(a!==undefined)ok(Array.isArray(a)&&a.every(x=>belongs(x,prefix)))
     }
+    // Virtual books are a filter only. Unknown names simply match nothing.
+    ok(r.cfg.books===undefined||Array.isArray(r.cfg.books)&&r.cfg.books.length<=200&&r.cfg.books.every(x=>typeof x==='string'&&x.length<=80))
     ok(refs(r.queue)&&integer(r.qi)&&integer(r.total)&&r.total===r.queue.length&&r.qi<=r.total)
     ok(refs(r.used)&&Object.hasOwn(r,'curQ')&&(r.curQ===null||refs([r.curQ])))
     if(r.mode==='short')ok(r.total>0&&(!r.curQ||r.curQ===r.queue[r.qi]))

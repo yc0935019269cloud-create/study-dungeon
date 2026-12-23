@@ -4,8 +4,8 @@ type: software
 title: "刷框架（Study Dungeon）"
 authors:
   - name: "蘇白"
-version: "3.6.1"
-date-released: 2026-12-22
+version: "3.7.0"
+date-released: 2026-12-23
 repository-code: "https://github.com/Subaiyaya/study-dungeon"
 url: "https://github.com/Subaiyaya/study-dungeon"
 license: Apache-2.0

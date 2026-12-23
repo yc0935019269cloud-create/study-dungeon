@@ -29,6 +29,38 @@ change(lambda x:x['lessons'][0]['pages'][4]['cards'][0].update(ch=''))
 change(lambda x:x['lessons'][0]['pages'][5].update(qids=['missing']))
 change(lambda x:x['lessons'][0]['pages'][6].update(qids=[]))
 change(lambda x:x.update(version=2))
+# Pair cards, recall sheets, virtual books and credited answer sets.
+tools=json.loads((root/'examples/study-tools.json').read_bytes())
+positive=[tools]
+def tool(f,ok=False):
+ x=copy.deepcopy(tools);f(x);(positive if ok else cases).append(x)
+Q=lambda x,i:x['questions'][i]
+page=lambda x,i:x['lessons'][0]['pages'][i]
+tool(lambda x:[page(x,0).pop(k) for k in ('memory','trap')],True)
+tool(lambda x:x.pop('books'),True)
+tool(lambda x:Q(x,1).update(fullCredit=True),True)
+tool(lambda x:page(x,0).update(pairs=[]))
+tool(lambda x:page(x,0)['pairs'].append(['only one']))
+tool(lambda x:page(x,0)['pairs'][0].append('third'))
+tool(lambda x:page(x,0).update(img='missing'))
+tool(lambda x:page(x,1).update(memory='not allowed here'))
+tool(lambda x:page(x,1)['pairs'][0].__setitem__(1,'<img src=x>'))
+tool(lambda x:page(x,1).update(pairs=[['a','b']]*61))
+tool(lambda x:x['books'][0]['qids'].append('missing'))
+tool(lambda x:x['books'][0]['qids'].append('q1'))
+tool(lambda x:x['books'][1].update(name=x['books'][0]['name']))
+tool(lambda x:x['books'][0].update(name='x'*41))
+tool(lambda x:x.update(books=[]))
+tool(lambda x:Q(x,2)['acceptedKeys'].remove('ABC'))
+tool(lambda x:Q(x,2)['acceptedKeys'].append('D'))
+tool(lambda x:Q(x,2)['acceptedKeys'].append('BA'))
+tool(lambda x:Q(x,2)['acceptedKeys'].append('A'))
+tool(lambda x:Q(x,2)['acceptedKeys'].append(''))
+tool(lambda x:Q(x,2).update(fullCredit=True))
+tool(lambda x:Q(x,0).update(acceptedKeys=['A','B']))
+tool(lambda x:Q(x,3).update(fullCredit=False))
+tool(lambda x:Q(x,5).update(fullCredit=True))
+for x in positive:assert not check(json.dumps(x).encode()),check(json.dumps(x).encode())
 for i,x in enumerate(cases):
  err=check(json.dumps(x).encode())
  assert bool(err)==bool(i),(i,err)
@@ -36,6 +68,6 @@ result=subprocess.check_output(['node','-e',"""
  const engine=require('./core/engine.js')
  const values=JSON.parse(require('fs').readFileSync(0,'utf8'))
  console.log(JSON.stringify(values.map(x=>{try{engine.validate(engine.parse(JSON.stringify(x)));return true}catch{return false}})))
-"""],cwd=root,input=json.dumps(cases).encode())
-assert json.loads(result)==[True]+[False]*(len(cases)-1),result
+"""],cwd=root,input=json.dumps(cases+positive).encode())
+assert json.loads(result)==[True]+[False]*(len(cases)-1)+[True]*len(positive),result
 print('v3 compatible and',len(cases)-1,'negative cases rejected in both validators')

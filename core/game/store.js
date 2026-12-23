@@ -175,13 +175,20 @@ const Store = (() => {
   function typesAnswered() { const s = new Set(); Object.keys(qs).forEach(id => { if (qs[id]?.a && Q[id]) s.add(typeKey(Q[id])); }); return s; }
   const isWrongNow = id => (wrong[id] && !wrong[id].done) || (qs[id]?.a && !qs[id].last);
   function typeFactor(id, seen) { return Q[id] && !isWrongNow(id) && seen && seen.has(typeKey(Q[id])) ? 0.15 : 1; }
+  /* 虛擬題本：只存原題 ID，不複製題目，也不影響原題本的統計。來源是教材包的 books 和玩家的收藏資料夾。 */
+  function books() {
+    const own = favorites.folders.map(f => ({ id: f.id, name: f.name, own: true, qids: Object.keys(favorites.items).filter(id => Q[id] && favorites.items[id].folders.includes(f.id)) }));
+    return [...(window.QB.books || []), ...own].filter(b => b.qids.length);
+  }
   function filter(opt) {
     // opt: {subjects:[], years:[], exams:[], types:[], status:'all'|'new'|'wrong'|'right'|'unmastered'|'wrongbook', search, ids}
     let list = window.QB.questions;
     if (opt.ids) { const set = new Set(opt.ids); list = list.filter(q => set.has(q.id)); }
-    if (opt.exams && opt.exams.length) { const s = new Set(opt.exams); list = list.filter(q => s.has(q.exam)); }
+    // 題本與虛擬題本取聯集。逐題走訪原題庫，同一題只會出現一次。
+    const inBook = new Set(opt.books?.length ? books().filter(b => opt.books.includes(b.id)).flatMap(b => b.qids) : []);
+    if (opt.exams?.length || inBook.size) { const s = new Set(opt.exams); list = list.filter(q => s.has(q.exam) || inBook.has(q.id)); }
     else if (!opt.ids) list = list.filter(q => !EX[q.exam].optIn);   // optIn 題本（例：答案疑義）只有明確勾選才出題，沒選題本＝全部時不含
-    if (opt.subjects && opt.subjects.length) { const s = new Set(opt.subjects); list = list.filter(q => s.has(EX[q.exam].subj)); }
+    if (opt.subjects && opt.subjects.length) { const s = new Set(opt.subjects); list = list.filter(q => inBook.has(q.id) || s.has(EX[q.exam].subj)); }
     if (opt.years && opt.years.length) { const s = new Set(opt.years.map(Number)); list = list.filter(q => s.has(q.year != null ? Number(q.year) : examYear(EX[q.exam]))); }   // 題目自己有 year（混合年份的題本，如老師抓的）時以它為準
     if (opt.types && opt.types.length) { const s = new Set(opt.types); list = list.filter(q => s.has(q.type)); }
     if (opt.starOnly && typeof LEARN_UI !== 'undefined') { const s = LEARN_UI.starredQids(opt.starOnly === 'exact' ? 'exact' : 'related'); list = list.filter(q => s.has(q.id)); }   // 只出學習模式加星號的部位／題目
@@ -310,7 +317,7 @@ const Store = (() => {
   return {
     get profile() { return profile; }, get qs() { return qs; }, get wrong() { return wrong; }, get settings() { return settings; }, get favorites() { return favorites; },
     isFavorite, setFavorite, setFavoriteFolders, createFavoriteFolder, renameFavoriteFolder, deleteFavoriteFolder, favoriteCount,
-    Q, EX, partKey, partsAnswered, smartWeight, typeKey, typesAnswered, typeFactor, inWrongbook, setWrongbook, reindex, addClassXp, heroTile, heroSkinId, daily, touchStreak, petName, petHTML, record, status, filter, examStats, addGems, addAccXp, accNeed, upg, petXp, saveProfile, saveWrong, saveRun, loadRun,
+    Q, EX, partKey, partsAnswered, smartWeight, typeKey, typesAnswered, typeFactor, inWrongbook, setWrongbook, reindex, addClassXp, heroTile, heroSkinId, daily, touchStreak, petName, petHTML, record, status, books, filter, examStats, addGems, addAccXp, accNeed, upg, petXp, saveProfile, saveWrong, saveRun, loadRun,
     exportAll, importAll, resetAll, saveSettings,
     onTop(fn) { UI_refreshTop = fn; }
   };

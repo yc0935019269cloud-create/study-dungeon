@@ -23,12 +23,15 @@ single、tf 僅一解，tf 選項依序為是、否。multi 至少兩解，代�
 pages 為陣列。每頁必有 type、title、body，另加對應欄位。qids 只用本批題號，圖上座標從左上起算百分比，只用已確認位置。
 sheet {"points":["…"],"qids":["q1"]}
 trial {"qids":["q1","q2"]}
+match {"pairs":[["左","右"]],"memory":"口訣","trap":"易混淆處"} · body 寫完整解釋，畫面上預設收合
+recall {"pairs":[["提示","答案"]]} · 遮答速記，答案要短
 interactive {"task":"…","states":[{"label":"…","result":"…"},{"label":"…","result":"…"}]}
 flashcards {"lang":"en","cards":[{"ch":"…","tag":"…","zy":"…","how":"…"}]}
 letters {"lang":"ja","groups":[{"name":"…","items":[{"ch":"…","name":"…","roman":"…","desc":"…"}]}]}
 diagram {"img":"chart","mode":"both","points":[{"name":"…","desc":"…","x":25,"y":50}]}
 termlist {"groups":[{"name":"…","items":[{"zh":"…","en":"…","views":[{"img":"chart","title":"…","x":25,"y":50}]}]}]}
-views: [] / 1–6 · mode: explore / quiz / both · states 2–12 · groups 1–12 · items / cards / points / qids 1–30
+views: [] / 1–6 · mode: explore / quiz / both · states 2–12 · groups 1–12 · items / cards / points / qids 1–30 · match pairs 1–12 · recall pairs 1–60
+頂層可加 "books":[{"name":"考前衝刺","qids":["q1","q2"]}] 把重點題編成虛擬題本，單批或同名跨批皆可。只有依據明載更正答案時才加 acceptedKeys（multi，列出所有給分組合並含 answer）或 "fullCredit":true（一律給分），不得自行推定。
 選用媒體只引用提供的檔名去副檔名，題目可加 "images":["chart"],"audio":"tone" (chart.png, tone.wav). 1–6 圖、1 音，無檔省略，勿輸出 media 或 base64。
 送出前默查：本批重點都有解釋？遮住答案無洩題、重算與引文相符？題號連結、選項回饋數、批號與括號正確？
 id = my-rich

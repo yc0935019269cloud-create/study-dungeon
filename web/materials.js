@@ -460,7 +460,7 @@ const Materials=(()=>{
        const collision=unit(value.id)
        let choice=collision?'':'add'
        const sample=value.lessons.map(l=>detail(l.goal,[l.intuition,l.principle,...l.example,l.trap].join('\n'))).join('')+
-         value.questions.map(q=>detail(q.stem,[...q.options.map((o,i)=>'ABCDEFGH'[i]+'. '+o),q.answer,...q.steps,...q.feedback,q.ref].join('\n'))).join('')
+         value.questions.map(q=>detail(q.stem,[...q.options.map((o,i)=>'ABCDEFGH'[i]+'. '+o),answerText(q),...q.steps,...q.feedback,q.ref].join('\n'))).join('')
        const warnings=importWarnings(notes)
        box.innerHTML='<section class="m-card"><b>✓ '+t('mRead')+' · '+esc(value.title)+'</b><div>'+stats(value)+'</div>'+
          (notes.has('batchMissing')?'<p>'+t('mMissing')+' '+notes.get('batchMissing')+' · '+t('mPartNote')+'</p>':'')+
@@ -629,7 +629,8 @@ const Materials=(()=>{
      }
      Links.command(action,dialog,()=>enter('library'))
    }
-   foot.innerHTML=button('add','＋ '+t('newBook'),'gold')
+   foot.innerHTML=button('showcase',t('mShowcase'))+button('add','＋ '+t('newBook'),'gold')
+   actions.showcase=()=>{dialog.close();Adventure.exit('showcase')}
    actions.add=()=>{dialog.close();wizard(w,true)}
    if(connect)reconnect()
  }

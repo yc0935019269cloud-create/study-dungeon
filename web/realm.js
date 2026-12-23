@@ -5,7 +5,7 @@ const Realm=(()=>{
   const classic=host.classic
   document.documentElement.classList.toggle('classic',classic)
   const {units,session}=host.open(window)
-  window.QB={meta:{id:'realm',title:'刷題地牢'},subjects:[],exams:[],questions:[],groups:{},patterns:{}}
+  window.QB={meta:{id:'realm',title:'刷題地牢'},subjects:[],exams:[],questions:[],groups:{},patterns:{},books:[]}
   const files=new Map()
   function media(key){
     const f=files.get(key)
@@ -18,6 +18,8 @@ const Realm=(()=>{
   }
   function page(u,s){
     const ref=k=>u.id+'/'+k
+    // The explanation stays folded under a pair card.
+    if(s.type==='match')return {type:'card',title:s.title,body:s.body,img:s.img&&ref(s.img),focus:{pairs:s.pairs,memory:s.memory,trap:s.trap}}
     if(s.type==='diagram')return {...s,img:ref(s.img),mode:s.mode||'explore'}
     if(s.type==='termlist')for(const g of s.groups)for(const x of g.items)for(const v of x.views)v.img=ref(v.img)
     if(s.type==='letters')for(const g of s.groups)for(const x of g.items)x.say=[{t:x.ch,label:x.name}]
@@ -34,9 +36,18 @@ const Realm=(()=>{
       const type=q.type==='tf'?'single':q.type||'single'
       QB.questions.push({id,exam,n:i+1,subj,stem:q.stem,imgs:(q.images||[]).map(k=>unit.id+'/'+k),
         audio:q.audio?unit.id+'/'+q.audio:null,type,tf:q.type==='tf',opts:q.options.length,
-        key:q.answer,ans:q.answer,choices:q.options,accept:q.accept,
+        key:q.fullCredit?'ABCDEFGH'.slice(0,q.options.length):q.answer,
+        ans:q.fullCredit?'一律給分':q.acceptedKeys?q.acceptedKeys.join('、')+' 均給分':q.answer,
+        fullCredit:q.fullCredit,acceptedKeys:q.acceptedKeys,choices:q.options,accept:q.accept,
         ex:[...q.steps,...q.feedback.map((x,i)=>'ABCDEFGH'[i]+' · '+x),'▸ '+q.ref].join('\n'),calc:host.calc(unit,q)})
     })
+    // Virtual books only point at existing questions. Units sharing a book name share the shelf.
+    for(const b of unit.books||[]){
+      const id='b:'+b.name
+      let book=QB.books.find(x=>x.id===id)
+      if(!book)QB.books.push(book={id,name:b.name,qids:[]})
+      book.qids.push(...b.qids.map(k=>unit.id+'/'+k))
+    }
   }
   let penWrite=false
   const storage={getItem:k=>Object.hasOwn(session,k)?session[k]:null,

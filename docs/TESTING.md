@@ -35,6 +35,7 @@ python -B -X utf8 tests/interactive.py
 python -B -X utf8 tests/interactive_gate.py
 python -B -X utf8 tests/rich.py
 python -B -X utf8 tests/validation3.py
+python -B -X utf8 tests/study_tools.py
 python -B -X utf8 tests/pen.py
 python -B -X utf8 tests/pen.py --window
 python -B -X utf8 tests/pen.py --guard
@@ -63,4 +64,5 @@ try_three.test.cjs 用末速、頂點位置差分和定力作功各自驗算。t
 camp.py 從真正的預設入口驗證 390px 與 1280px 的完整遊戲、空白題庫、原版學習通關、設定頁匯出與還原、音量和自備代理。wizard.py 使用 1366×768 與 390×844 的三語獨立環境，從營地操作精靈。#library 開啟遊戲內教材浮窗。material_journey.py 另外實際複製「下一批」，在重整前後貼上並合併兩批，驗證進度、預覽、第一課與異常缺批。舊版快速練習及救援測試使用 #quick，或由設定的進階選單進入。助教代理測試只使用本機替身。首次測試本機模型請在空白的隔離環境從工具列開啟助教，輸入簡短算術，確認沒有任何帶題目的網路請求。下載完成後重開，再斷網提問以檢查快取。
 
 - pen.py 可帶原站根目錄，依序測刷框架新玩家、原站新玩家和原版選擇。50 筆必須有 50 次職業起手，另驗橡皮擦、首兩次完整出招、快速落筆、收招、旋轉、關閉及筆傷。impact.py 另測八職業同畫格連續起手。
+- study_tools.py 在 390×844 與 1280×800 各跑繁中、英文、日文，從「看功能示範」實際操作配對卡、收合說明、遮答速記、虛擬題本與給分規則，並核對個人存檔不變、匯入與重整、鍵盤操作、水平溢出、JS 錯誤和 HTTP 4xx／5xx。
 - rich.py 用自製色塊與音訊，驗兩種匯入、七類頁面、各種問答及還原。validation3.py 比對兩套驗證器。loading.py 可帶原站根目錄，在隔離瀏覽器驗模型故障與角色重試、戰鬥偏好及公告獎勵。

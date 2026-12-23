@@ -23,12 +23,15 @@ Exactly one key for single or tf. Use True then False for tf. For multi use at l
 Use a pages array. Every page requires type, title, body plus the matching fields. Use local qids and verified percent coordinates from top left only.
 sheet {"points":["…"],"qids":["q1"]}
 trial {"qids":["q1","q2"]}
+match {"pairs":[["left","right"]],"memory":"mnemonic","trap":"common mix-up"} · body holds the full explanation, folded by default
+recall {"pairs":[["cue","answer"]]} · hidden-answer drill, keep answers short
 interactive {"task":"…","states":[{"label":"…","result":"…"},{"label":"…","result":"…"}]}
 flashcards {"lang":"en","cards":[{"ch":"…","tag":"…","zy":"…","how":"…"}]}
 letters {"lang":"ja","groups":[{"name":"…","items":[{"ch":"…","name":"…","roman":"…","desc":"…"}]}]}
 diagram {"img":"chart","mode":"both","points":[{"name":"…","desc":"…","x":25,"y":50}]}
 termlist {"groups":[{"name":"…","items":[{"zh":"…","en":"…","views":[{"img":"chart","title":"…","x":25,"y":50}]}]}]}
-views: [] / 1–6 · mode: explore / quiz / both · states 2–12 · groups 1–12 · items / cards / points / qids 1–30
+views: [] / 1–6 · mode: explore / quiz / both · states 2–12 · groups 1–12 · items / cards / points / qids 1–30 · match pairs 1–12 · recall pairs 1–60
+Optional top-level "books":[{"name":"Final sprint","qids":["q1","q2"]}] groups key questions into a virtual book. Batches may share a name. Only when the source states a corrected key, add acceptedKeys (multi, every credited combination including answer) or "fullCredit":true (everyone gets credit). Never infer either.
 For optional media use supplied filename stems only. A question may add "images":["chart"],"audio":"tone" (chart.png, tone.wav). Up to 6 images and 1 audio clip. Omit if absent. Never emit media or base64.
 Silent check: all assigned points taught? No spoilers, answers recomputed against exact quotes? Local links, feedback count, batch and brackets correct?
 id = my-rich

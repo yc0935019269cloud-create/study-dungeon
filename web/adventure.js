@@ -49,6 +49,11 @@ window.Adventure=(()=>{
    if(personal&&['import','restore','prompt','backup','reset'].includes(page))return notify('demoMode')
    if(['library','reconnect','import','prompt','restore'].includes(page))return Materials.open(frame.contentWindow,page,q)
    if(page==='checkpoint'&&!personal)return Vault.checkpoint().then(v=>v?download(v):notify('noCopy')).catch(()=>notify('checkpointUnavailable'))
+   if(page==='showcase'&&!personal){
+     personal=state;state=Vault.fresh();state.units=[studySample(lang)]
+     if(personal.realm?.qg_realm_profile)state.realm={qg_realm_profile:personal.realm.qg_realm_profile}
+     return Materials.enter('learn',state.units[0].id)
+   }
    if((page==='sample'||page==='trial')&&!personal){
      trial=page==='trial'&&offerThree()
      personal=state;state=Vault.fresh();state.units=[trial?physicsTrial(lang):random()]

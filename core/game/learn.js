@@ -3,7 +3,7 @@ const LEARN_UI = (() => {
   const KEY = SKEY('learn');
   const STEP = {
     intro: { ic: '🚪', name: '導入' }, card: { ic: '📘', name: '概念' }, check: { ic: '❓', name: '檢核' },
-    example: { ic: '🧩', name: '範例' }, practice: { ic: '⚔', name: '實戰' }, recap: { ic: '⭐', name: '回顧' },
+    example: { ic: '🧩', name: '範例' }, practice: { ic: '⚔', name: '實戰' }, recap: { ic: '⭐', name: '回顧' }, recall: { ic: '🙈', name: '速記' },
     diagram: { ic: '🔍', name: '圖解' }, interactive: { ic: '🎮', name: '互動' }, letters: { ic: '🔤', name: '字母' }, flashcards: { ic: '🃏', name: '單字卡' }, trial: { ic: '🏁', name: '試煉關' }, termlist: { ic: '📋', name: '構造清單' }, sheet: { ic: '🗂', name: '考點整理' }
   };
   const LEVEL = ['', '基礎', '標準', '進階'];
@@ -218,6 +218,7 @@ const LEARN_UI = (() => {
   function say(t) { const b = U.$('#lpSay'); if (!b) return; b.textContent = t; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
   const LINES = {
     intro: ['新的一課開始囉！', '先看看這課要學什麼～'], card: ['慢慢讀，重點框起來了！', '看懂了再往下喔。', '這張很重要！'],
+    recall: ['先在心裡說出答案，再點開對照。', '說得出來才算記住喔！'],
     trial: ['聽一聽，再拆開看看！', '答錯也沒關係，最後會再試一次。'],
     check: ['換你試試看！', '剛剛學的，馬上用用看。'], example: ['先自己想一下，再看下一步。', '一步一步拆開來看～'],
     practice: ['上戰場！這是題庫裡的題目。', '實戰時間到！'], recap: ['快完成了，最後整理一下重點！'],
@@ -277,6 +278,7 @@ const LEARN_UI = (() => {
       `${c.kind === 'order' ? '正確順序' : c.kind === 'self' ? '參考答案' : '正確答案'}：${key}`, c.hint ? '提示：' + c.hint : '', c.explain ? '解說：' + c.explain : ''].filter(Boolean).join('\n');
   }
   const cut = (s, n) => (s = String(s || '')).length > n ? s.slice(0, n) + '…' : s;
+  const pairText = pairs => pairs.map(([a, b]) => `- ${a} → ${b}`).join('\n');
   function stepText(s, shown) {
     const L = [];
     const pt = x => typeof x === 'string' ? x : `${x.name}${x.desc ? '：' + x.desc : ''}`;
@@ -285,6 +287,9 @@ const LEARN_UI = (() => {
       L.push(`標題：${s.title}`, s.body || '');
       if ((s.keys || []).length) L.push('重點：\n' + s.keys.map(k => '- ' + k).join('\n'));
       if (s.tip) L.push('小提醒：' + s.tip);
+      if (s.focus) L.push('配對：\n' + pairText(s.focus.pairs), s.focus.memory ? '記法：' + s.focus.memory : '', s.focus.trap ? '別搞混：' + s.focus.trap : '');
+    } else if (s.type === 'recall') {
+      L.push(`標題：${s.title}`, s.body, '遮答配對：\n' + pairText(s.pairs));
     } else if (s.type === 'example') {
       L.push(`標題：${s.title || '範例'}`, '題目：' + s.problem, ...s.steps.map((x, i) => `第 ${i + 1} 步：${x}`));
       if (s.answer) L.push('結論：' + s.answer);
@@ -1179,7 +1184,10 @@ const LEARN_UI = (() => {
           ((s.keys || []).length ? `<div class="lp-keys"><b>📌 重點</b><ul>${s.keys.map(k => `<li>${inl(k)}</li>`).join('')}</ul></div>` : '') +
           examDemoHTML(s) +
           (s.tip ? `<div class="lp-tip">🐾 ${inl(s.tip)}</div>` : '');
+        if (s.focus) body.querySelector('.focus-card').onkeydown = focusKeys;
         ready();
+      } else if (s.type === 'recall') {
+        renderRecall(body, head, s); ready();
       } else if (s.type === 'check') {
         body.innerHTML = head + '<div class="lc"></div>';
         const box = body.querySelector('.lc');
@@ -1972,7 +1980,7 @@ const LEARN_UI = (() => {
    * 科目 → path 各層 → 單元 → 課 → 卡片，和課程列表同一套樹；可篩科目、搜尋卡片內容（只列出命中的卡）。
    * 課的卡片在展開時才產生，避免一次畫上百課。展開狀態記在 D.cfg.open（"n:" 開頭）。 */
   let noteSubj = 'all', noteQ = '';
-  const noteText = s => [s.title, s.body, ...(s.keys || []), ...(s.exam || []), s.demo, ...(s.points || []).map(x => typeof x === 'string' ? x : [x.name, x.desc].join(' '))].join(' ').toLowerCase();
+  const noteText = s => [s.title, s.body, ...(s.focus ? [...s.focus.pairs.flat(), s.focus.memory, s.focus.trap] : []), ...(s.keys || []), ...(s.exam || []), s.demo, ...(s.points || []).map(x => typeof x === 'string' ? x : [x.name, x.desc].join(' '))].join(' ').toLowerCase();
   const formulaText = n => [n.title, n.intro, n.conventions, n.recap, n.source, n.reminders, ...(n.items || []).flatMap(f => [f.name, ...(f.equations || []), f.use, f.tip]), ...(n.formulas || []).flatMap(f => [f.name, ...(f.equations || []), f.symbols, f.intuition, f.warmup, f.derivation, f.memory, f.example, f.pitfall])].join(' ').toLowerCase();
   const relatedIds = item => [...new Set(Array.isArray(item.qids) ? item.qids : Array.isArray(item.evidence?.questionIds) ? item.evidence.questionIds : [])].filter(id => typeof id === 'string' && Store.Q[id]);
   const relatedSource=()=> 'practice';
@@ -2005,7 +2013,42 @@ const LEARN_UI = (() => {
   }
   /* 概念卡的「考試重點」與「示範」：兩者都是選填，寫在同一張卡裡，學習時與筆記頁都會顯示 */
   // 卡片內文：body 裡單獨一行 [[img]] 時，圖片放在那個位置（先讀一句話再看圖）；沒有就照舊放最上面
+  /* 配對卡：先看左右對應，記法、易混淆處與完整解釋依序在下，解釋預設收合 */
+  const pairHTML = (a, b) => `<span translate="no">${inl(a)}</span><i aria-hidden="true">→</i><b translate="no">${b}</b>`;
+  function focusCard(s) {
+    const f = s.focus;
+    return `<section class="focus-card">${imgsHTML(s.img)}${f.pairs.map(([a, b]) => `<div class="focus-pair">${pairHTML(a, inl(b))}</div>`).join('')}${
+      f.memory ? `<div class="focus-memory">🧠 <span translate="no">${inl(f.memory)}</span></div>` : ''}${
+      f.trap ? `<div class="focus-trap"><b>別搞混</b>　<span translate="no">${inl(f.trap)}</span></div>` : ''}<details><summary>為什麼／完整說明</summary>${md(s.body)}</details></section>`;
+  }
+  // 焦點在卡片內的按鈕或收合標題時，Enter 和空白鍵只操作那個元件，不觸發全域的「繼續」。
+  const focusKeys = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('.focus-card')) e.stopPropagation(); };
+  /* 遮答速記：每頁 6 組，答案揭開前不放進畫面，避免先看到或被朗讀 */
+  function renderRecall(body, head, s) {
+    const PER = 6, pages = Math.ceil(s.pairs.length / PER);
+    const draw = page => {
+      const items = s.pairs.slice(page * PER, page * PER + PER);
+      body.innerHTML = head + `<h3>${U.esc(s.title)}</h3>${md(s.body)}<section class="focus-card">${items.map(([a]) => `<button type="button" class="focus-pair" aria-expanded="false"></button>`).join('')}
+        <div class="row focus-tools"><button class="px-btn small" data-all></button>${pages > 1 ? `<span class="grow"></span><button class="px-btn small" data-prev ${page ? '' : 'disabled'}>上一頁</button><span>${page + 1} / ${pages}</span><button class="px-btn small" data-more ${page + 1 < pages ? '' : 'disabled'}>下一頁</button>` : ''}</div></section>`;
+      body.querySelector('.focus-card').onkeydown = focusKeys;
+      const cards = U.$$('.focus-pair', body), all = body.querySelector('[data-all]');
+      const shown = c => c.getAttribute('aria-expanded') === 'true';
+      const set = (c, i, on) => {
+        c.setAttribute('aria-expanded', String(on));
+        c.innerHTML = on ? pairHTML(items[i][0], inl(items[i][1])) : `<span translate="no">${inl(items[i][0])}</span><i aria-hidden="true">→</i><b>點我看答案</b>`;
+        all.textContent = cards.every(shown) ? '全部遮住' : '全部顯示';
+      };
+      cards.forEach((c, i) => { set(c, i, false); c.onclick = () => { SFX.play('click'); set(c, i, !shown(c)); }; });
+      all.onclick = () => { const on = !cards.every(shown); cards.forEach((c, i) => set(c, i, on)); };
+      if (pages > 1) {
+        body.querySelector('[data-prev]').onclick = () => draw(page - 1);
+        body.querySelector('[data-more]').onclick = () => draw(page + 1);
+      }
+    };
+    draw(0);
+  }
   function cardBody(s) {
+    if (s.focus) return focusCard(s);
     const pics = imgsHTML(s.img, s.img_source || s.source), parts = String(s.body || '').split(/^[ \t]*\[\[img\]\][ \t]*$/m);
     return parts.length > 1 ? md(parts[0]) + pics + md(parts.slice(1).join('\n')) : pics + md(s.body);
   }
@@ -2140,7 +2183,8 @@ const LEARN_UI = (() => {
         el.dataset.diagramContext = JSON.stringify([pid, lid, si]);
         renderDiagram(el, `<h4>🔍 ${U.esc(s.title || '圖解')}</h4>`, { ...s, mode: 'explore' }, `${pid}/${lid}/${si}`, { onItem() {}, onWrong() {}, onDone() {} });
         if (typeof GLOSS !== 'undefined') GLOSS.scan(el);
-      } else if (s.type === 'termlist') renderTermlist(el, '', s);
+      } else if (s.type === 'recall') renderRecall(el, '', s);
+      else if (s.type === 'termlist') renderTermlist(el, '', s);
       else if (s.type === 'interactive') renderInteractive(el, '', s);
       else if (s.type === 'letters') renderLetters(el, '', s);
       else if (s.type === 'flashcards') renderFlashcards(el, '', s, `${pid}/${lid}/${si}`);

@@ -265,7 +265,7 @@ function readUnits(raw,limit,notes,boundaries=new Set(),partial=false){
     const b=prefix.match(/"batch"\s*:\s*\{[^{}]*?"index"\s*:\s*(\d{1,3})\b/)?.[1]||parts.length+1
     const q=prefix.split(/"questions"\s*:\s*\[/)[1]
     const id=q&&Array.from(q.matchAll(/"id"\s*:\s*"q(\d{1,3})"/g)).at(-1)?.[1]
-    const key=q&&Array.from(q.matchAll(/"(id|type|ref|stem|options|answer|accept|steps|feedback|images|audio|subject)"\s*:/g)).at(-1)?.[1]
+    const key=q&&Array.from(q.matchAll(/"(id|type|ref|stem|options|answer|acceptedKeys|fullCredit|accept|steps|feedback|images|audio|subject)"\s*:/g)).at(-1)?.[1]
     return 'batch['+b+']'+(id?'.questions['+id+']':'')+(key?'.'+key:'')+' · '+at(i)
   }
   function fix(key,i){if(!notes.has(key))notes.set(key,at(i))}
@@ -416,11 +416,12 @@ function readUnits(raw,limit,notes,boundaries=new Set(),partial=false){
   if(parts.length===1)return first
   notes.set('merged',parts.length)
   const result={...first,questions:[],lessons:[]}
+  delete result.books
   for(const [i,p] of parts.entries()){
     const batch=numbers.get(p)||i+1,label='batch['+batch+']'
     D.assert(p.id===first.id&&p.version===first.version&&p.subject===first.subject&&p.title===first.title,'batchMismatch',label)
     D.assert([2,3].includes(p.version)&&Array.isArray(p.questions)&&p.questions.length&&Array.isArray(p.lessons),'invalid',label)
-    D.assert(Object.keys(p).every(k=>['id','version','title','subject','lessons','questions'].includes(k)),'batchMedia',label)
+    D.assert(Object.keys(p).every(k=>['id','version','title','subject','lessons','questions','books'].includes(k)),'batchMedia',label)
     const ids=new Map()
     for(const [index,q] of p.questions.entries()){
       const at=label+'.questions['+(index+1)+'].id'
@@ -440,6 +441,18 @@ function readUnits(raw,limit,notes,boundaries=new Set(),partial=false){
         if(Array.isArray(s?.qids))s.qids=s.qids.map(k=>link(k,at+'.pages['+(j+1)+'].qids'))
       }
       result.lessons.push(l)
+    }
+    // The same book can continue in later batches.
+    if(Object.hasOwn(p,'books')){
+      D.assert(Array.isArray(p.books),'invalid',label+'.books')
+      result.books??=[]
+      for(const [j,b] of p.books.entries()){
+        const at=label+'.books['+(j+1)+']'
+        D.assert(typeof b?.name==='string'&&Array.isArray(b.qids),'invalid',at)
+        const qids=b.qids.map(k=>link(k,at+'.qids')),prior=result.books.find(x=>x.name===b.name)
+        if(prior)prior.qids.push(...qids)
+        else result.books.push({...b,qids})
+      }
     }
   }
   return result
@@ -527,6 +540,8 @@ function importWarnings(notes){
     .map(k=>t(k)+' '+notes.get(k)).join(' · ')
 }
 
+// Previews must show what earns credit, not only the full solution.
+const answerText=q=>q.fullCredit?q.answer+' · '+t('fullCredit'):q.acceptedKeys?q.acceptedKeys.join(' / ')+' · '+t('acceptedKeys'):q.answer
 // Validate with the unchanged engine. Extra probes explain failures only, never
 // replace the original object or authorize a partial commit.
 function validateImport(value,notes){
@@ -691,7 +706,7 @@ function ingest(restore){
         box.innerHTML='<section>'+(notes.size?'<p class="gold">'+esc(changes())+'</p>':'')+'<h2>'+esc(value.title)+'</h2>'+row(tag(value.id),tag(value.questions.length+' '+t('questions')),opts('subject',D.kinds,value.subject||'auto'))+
         '<p class="muted">'+t('review')+'</p>'+(collision?'<p class="gold">'+t('collision')+'</p>':'')+
         value.lessons.map(l=>detail(l.goal,[l.intuition,l.principle,...l.example,l.trap].join('\n'))).join('')+
-        value.questions.map(q=>detail(q.stem,[...q.options.map((o,i)=>'ABCDEFGH'[i]+'. '+o),q.answer,...q.steps,...q.feedback,q.ref].join('\n'))).join('')+btn('commit','accept','primary')+'</section>'
+        value.questions.map(q=>detail(q.stem,[...q.options.map((o,i)=>'ABCDEFGH'[i]+'. '+o),answerText(q),...q.steps,...q.feedback,q.ref].join('\n'))).join('')+btn('commit','accept','primary')+'</section>'
       }
       $('[data-action=commit]').onclick=async e=>{
         try{

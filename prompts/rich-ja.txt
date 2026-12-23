@@ -23,12 +23,15 @@ single・tf は正解1つ。tf は正、誤の順。multi は重複なしの昇�
 pages は配列。各ページは type、title、body に加え該当の項目を指定。qids は本回のみ。座標は左上基準の確認済み百分率。
 sheet {"points":["…"],"qids":["q1"]}
 trial {"qids":["q1","q2"]}
+match {"pairs":[["左","右"]],"memory":"覚え方","trap":"混同しやすい点"} · body はくわしい説明。最初は折りたたみ
+recall {"pairs":[["手がかり","答え"]]} · 答えを隠す暗記用。答えは短く
 interactive {"task":"…","states":[{"label":"…","result":"…"},{"label":"…","result":"…"}]}
 flashcards {"lang":"en","cards":[{"ch":"…","tag":"…","zy":"…","how":"…"}]}
 letters {"lang":"ja","groups":[{"name":"…","items":[{"ch":"…","name":"…","roman":"…","desc":"…"}]}]}
 diagram {"img":"chart","mode":"both","points":[{"name":"…","desc":"…","x":25,"y":50}]}
 termlist {"groups":[{"name":"…","items":[{"zh":"…","en":"…","views":[{"img":"chart","title":"…","x":25,"y":50}]}]}]}
-views: [] / 1–6 · mode: explore / quiz / both · states 2–12 · groups 1–12 · items / cards / points / qids 1–30
+views: [] / 1–6 · mode: explore / quiz / both · states 2–12 · groups 1–12 · items / cards / points / qids 1–30 · match pairs 1–12 · recall pairs 1–60
+最上位に任意で "books":[{"name":"直前対策","qids":["q1","q2"]}] を加え、重要問題を仮想問題集にできる。別の回と同名でも可。根拠に訂正解答が明記された場合だけ acceptedKeys（multi、answer を含む正解扱いの全組合せ）または "fullCredit":true（全員正解）を付ける。推測は禁止。
 添付は指定された拡張子なしのファイル名のみ。設問に追加可 "images":["chart"],"audio":"tone" (chart.png, tone.wav). 画像6点・音声1点まで。なければ省略。media と base64 は出力しない。
 内部確認：担当範囲に漏れなし？誘導なし、検算・引用一致？参照、解説数、番号、括弧は正しい？
 id = my-rich

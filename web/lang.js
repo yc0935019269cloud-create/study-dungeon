@@ -342,6 +342,9 @@ mRemove|確定刪除這份教材與作答紀錄？|Delete these materials and th
 mBusy|請先結束這份教材的遠征或練習。|Finish the current run or practice first.|先に遠征や練習を終えてください。
 mFolder|連結電腦裡的教材資料夾|Link a local folder|教材フォルダーを連携
 mNone|還沒有教材。|No materials yet.|教材はまだありません。
+mShowcase|看功能示範|Feature tour|機能を試す
+fullCredit|一律給分|everyone gets credit|全員正解
+acceptedKeys|均給分|each earns credit|いずれも正解
 mTry|試玩範例|Try a sample|お試し
 mSkip|略過|Skip|スキップ
 mFirst|先做第一份教材|Make your first lesson|最初の教材を作ろう

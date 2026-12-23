@@ -39,13 +39,18 @@ def rich_checks(x,errors):
                 if k=='img' and not files.get(i,'').startswith('image/'):errors.append('找不到圖片 '+i)
                 if k=='qids' and not set(i)<=ids:errors.append('無效的題號')
                 refs(i)
-    refs(x['lessons'])
+    refs(x['lessons']);refs(x.get('books',[]))
+    if len({norm(b['name']) for b in x.get('books',[])})!=len(x.get('books',[])):errors.append('虛擬題本名稱重複。')
     for q in x['questions']:
         n=len(q['options']);a=q['answer'];t=q['type']
         ok=len(q['feedback'])==n
         if t in ('single','tf','multi'):
             ok=ok and 2<=n<=8 and (t!='tf' or n==2) and (len(a)>=2 if t=='multi' else len(a)==1) and set(a)<=set('ABCDEFGH'[:n]) and ''.join(sorted(set(a)))==a
         else:ok=ok and n==0
+        if 'acceptedKeys' in q:
+            keys=q['acceptedKeys']
+            ok=ok and t=='multi' and 'fullCredit' not in q and a in keys and all(set(k)<=set(a) and ''.join(sorted(set(k)))==k for k in keys)
+        if 'fullCredit' in q:ok=ok and t in ('single','tf','multi')
         if 'accept' in q:ok=ok and t=='fill' and a in q['accept']
         if not ok:errors.append(q['id']+' 的答案、選項或回饋不符題型。')
         if 'audio' in q and not files.get(q['audio'],'').startswith('audio/'):errors.append('找不到音訊')

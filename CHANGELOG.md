@@ -1,3 +1,44 @@
+# Study Dungeon 3.7.0 · 刷題地牢 · 学習ダンジョン
+
+[3.7.0 發布頁 · Release · リリース](https://github.com/Subaiyaya/study-dungeon/releases/tag/v3.7.0) · [離線下載 · Offline · オフライン版](https://github.com/Subaiyaya/study-dungeon/releases/download/v3.7.0/study-dungeon.zip)
+
+## 繁體中文
+
+- **配對卡**　把容易搞混的東西左右對照，再補口訣和「別搞混」。
+- **收合說明**　配對卡先只看重點，完整原因收在「為什麼／完整說明」裡，想看再點開。
+- **遮答速記**　每頁最多六組，先在心裡說出答案，再逐格翻開，也能全部顯示或全部遮住。
+- **虛擬題本**　跨單元挑題編成一本。你的收藏資料夾也會自動變成題本。同一題只出一次，作答紀錄仍算在原題。
+- **可複選給分**　多選題可列出多組都給分的答案，題目有瑕疵時可設定一律給分。
+- 新增三語原創示範，從「教材 → 看功能示範」開啟，不影響個人進度。範本檔為 examples/study-tools.json。
+- 焦點在遮答卡或收合標題時，Enter 與空白鍵只操作該項，不會誤跳下一頁。
+- 舊教材與存檔可直接沿用。使用新欄位的教材需要 3.7.0 以上版本才能匯入。
+
+## English
+
+- **Matching cards**　Compare easily confused pairs side by side, with a memory hint and a common mistake.
+- **Collapsible explanations**　Matching cards show the key points first. Open **Why / full explanation** for the reasoning.
+- **Reveal and mask**　Recall up to six pairs per page, then reveal them one at a time or all at once.
+- **Virtual question books**　Combine questions from different units. Your favorite folders also become books. Each question appears once, and results stay with the original question.
+- **Flexible scoring**　Accept several answer sets for a multi-select question, or give full credit when a question is flawed.
+- Added an original feature tour in three languages. Open Materials → Feature tour. Your progress stays unchanged. The same lesson is available as examples/study-tools.json.
+- Enter and Space now act only on the focused card or explanation instead of advancing the page.
+- Existing materials and saves still work. Units that use the new fields require 3.7.0 or later.
+
+## 日本語
+
+- **対応カード**　混同しやすい組を左右に並べ、覚え方と間違えやすい点を添えます。
+- **折りたたみ解説**　対応カードは要点だけを先に表示し、詳しい理由は必要なときに開けます。
+- **答え隠し**　1ページ最大6組。先に思い出してから、1つずつ、またはまとめて答えを表示します。
+- **仮想問題集**　単元をまたいで問題を集められます。お気に入りフォルダーも問題集になります。同じ問題は1回だけ出題され、解答記録は元の問題に残ります。
+- **柔軟な採点**　複数選択では複数の正解の組み合わせを認められます。問題に不備があるときは全員正解にもできます。
+- 3言語のオリジナル教材を追加しました。「教材」→「機能を試す」から開けます。進捗は変わりません。同じ内容を examples/study-tools.json に収録しています。
+- 答えのカードや解説の見出しを選択中に Enter やスペースを押しても、次のページへ進まなくなりました。
+- 既存の教材とセーブはそのまま使えます。新しい項目を使った教材の取り込みには 3.7.0 以降が必要です。
+
+**蘇白 · Apache-2.0**
+
+---
+
 # Study Dungeon 3.6.1 · 刷題地牢 · 学習ダンジョン
 
 [3.6.1 發布頁 · Release · リリース](https://github.com/Subaiyaya/study-dungeon/releases/tag/v3.6.1) · [離線下載 · Offline · オフライン版](https://github.com/Subaiyaya/study-dungeon/releases/download/v3.6.1/study-dungeon.zip)
