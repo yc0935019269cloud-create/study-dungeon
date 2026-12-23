@@ -128,7 +128,7 @@ const QV = (() => {
 
     function grade() {
       const p = [...picked].sort().join('');
-      if (p === q.key) return { ok: true, picked: p };
+      if (q.fullCredit || q.acceptedKeys?.includes(p) || p === q.key) return { ok: true, picked: p };
       const noWrong = [...picked].every(x => q.key.includes(x));
       return { ok: false, partial: q.type === 'multi' && picked.size > 0 && noWrong, picked: p };
     }

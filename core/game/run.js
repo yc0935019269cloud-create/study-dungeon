@@ -138,8 +138,10 @@ class Run {
   pool() {
     if (this._pool) return this._pool;
     const cfg = this.s.cfg;
-    let list = Store.filter({ subjects: cfg.subjects, exams: cfg.mode === 'abyss' ? cfg.exams : undefined, years: cfg.mode === 'abyss' ? cfg.years : undefined, types: cfg.types, starOnly: cfg.starOnly });
-    if (!(cfg.types || []).includes('open')) list = list.filter(q => q.type !== 'open');
+    const draw = books => Store.filter({ subjects: cfg.subjects, exams: cfg.mode === 'abyss' ? cfg.exams : undefined, books, years: cfg.mode === 'abyss' ? cfg.years : undefined, types: cfg.types, starOnly: cfg.starOnly })
+      .filter(q => (cfg.types || []).includes('open') || q.type !== 'open');
+    let list = draw(cfg.mode === 'abyss' ? cfg.books : undefined);
+    if (!list.length && cfg.books?.length) list = draw();   // 途中清空了收藏資料夾，退回所選科目
     this._pool = list;
     return list;
   }

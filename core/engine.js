@@ -1,7 +1,7 @@
 // Shared engine. No DOM, network, asset paths or course data.
 const Dungeon = (() => {
   'use strict'
-  const version='3.0.0'
+  const version='3.1.0'
   const letters='ABCD', day=86400000
   const kinds=['auto','math','physics','other']
   // HP, ATK, DEF, unlock cost
@@ -52,7 +52,10 @@ const Dungeon = (() => {
     letters:{"type":"type","title":"text","body":"text","lang":"text","groups":[1,12,{"name":"text","items":[1,30,{"ch":"text","name":"text","roman":"text","desc":"text"}]}]},
     flashcards:{"type":"type","title":"text","body":"text","lang":"text","cards":[1,30,{"ch":"text","tag":"text","zy":"text","how":"text"}]},
     sheet:{"type":"type","title":"text","body":"text","points":[1,30,"text"],"qids":[1,30,"id"]},
-    trial:{"type":"type","title":"text","body":"text","qids":[1,30,"id"]}
+    trial:{"type":"type","title":"text","body":"text","qids":[1,30,"id"]},
+    // body is the explanation folded below the pairs.
+    match:{"type":"type","title":"text","body":"text","pairs":[1,12,[2,2,"text"]],"memory?":"text","trap?":"text","img?":"id"},
+    recall:{"type":"type","title":"text","body":"text","pairs":[1,60,[2,2,"text"]]}
   }
   function pageField(spec,v,at,media,ids,field){
     if(Array.isArray(spec)){
@@ -116,6 +119,15 @@ const Dungeon = (() => {
       const a=q.answer
       assert((t==='multi'?a.length>=2:a.length===1)&&[...a].every(c=>'ABCDEFGH'.slice(0,n).includes(c))&&[...new Set(a)].sort().join('')===a,'answer',at)
     }
+    // Several credited combinations, or credit for everyone. answer stays the full solution.
+    if(Object.hasOwn(q,'acceptedKeys')){
+      const keys=q.acceptedKeys
+      assert(t==='multi'&&!Object.hasOwn(q,'fullCredit'),'invalid',at+'.acceptedKeys')
+      array(keys,2,32,at+'.acceptedKeys')
+      assert(new Set(keys).size===keys.length&&keys.includes(q.answer)&&keys.every(k=>typeof k==='string'&&k&&
+        [...k].every(c=>q.answer.includes(c))&&[...new Set(k)].sort().join('')===k),'answer',at+'.acceptedKeys')
+    }
+    if(Object.hasOwn(q,'fullCredit'))assert(choice&&q.fullCredit===true,'invalid',at+'.fullCredit')
     if(Object.hasOwn(q,'accept')){
       assert(t==='fill','invalid',at);array(q.accept,1,12,at)
       q.accept.forEach(v=>plain(v,at));assert(q.accept.includes(q.answer),'answer',at)
@@ -126,7 +138,7 @@ const Dungeon = (() => {
   function validate(p){
     if(p?.error)fail('doubt')
     const rich=p?.version===3
-    shape(p,['version','id','title','lessons','questions'],'unit',rich?['subject','media']:['subject'])
+    shape(p,['version','id','title','lessons','questions'],'unit',rich?['subject','media','books']:['subject'])
     assert(p.version===2||rich,'ver')
     const media=rich?resources(Object.hasOwn(p,'media')?p.media:[]):null
     if(Object.hasOwn(p,'subject'))assert(kinds.includes(p.subject),'subject')
@@ -135,7 +147,7 @@ const Dungeon = (() => {
     const ids=new Set(), stems=new Set()
     p.questions.forEach((q,i)=>{
       const at='questions['+(i+1)+']'
-      shape(q,['id','ref','stem','options','answer','steps','feedback',...(rich?['type']:[])],at,rich?['subject','images','audio','accept']:['subject'])
+      shape(q,['id','ref','stem','options','answer','steps','feedback',...(rich?['type']:[])],at,rich?['subject','images','audio','accept','acceptedKeys','fullCredit']:['subject'])
       if(Object.hasOwn(q,'subject'))assert(kinds.includes(q.subject),'subject',at)
       ident(q.id,at+'.id');plain(q.stem,at+'.stem');plain(q.ref,at+'.ref')
       assert(!ids.has(q.id)&&!stems.has(norm(q.stem)),'duplicate',at)
@@ -164,6 +176,17 @@ const Dungeon = (() => {
       array(l.example,3,3,a+'.example');l.example.forEach(v=>plain(v,a+'.example'))
       assert(ids.has(l.check),'link',a+'.check')
     })
+    if(rich&&Object.hasOwn(p,'books')){
+      array(p.books,1,12,'books')
+      const names=new Set()
+      p.books.forEach((b,i)=>{
+        const at='books['+(i+1)+']'
+        shape(b,['name','qids'],at);plain(b.name,at+'.name',40)
+        assert(!names.has(norm(b.name)),'duplicate',at);names.add(norm(b.name))
+        pageField([1,100,'id'],b.qids,at+'.qids',media,ids,'qids')
+        assert(new Set(b.qids).size===b.qids.length,'duplicate',at+'.qids')
+      })
+    }
     return p
   }
   function calc(pack,q){

@@ -1,5 +1,18 @@
 // Traditional Chinese source -> English, Japanese. Display only.
 const GameText=Object.freeze({
+"虛擬題本":["Virtual books", "仮想問題集"],
+"跨單元挑題，重複的題目只出一次":["Picks across units, with no repeats", "単元をまたいで選択。重複なし"],
+"點我看答案":["Tap to reveal", "タップで表示"],
+"全部顯示":["Reveal all", "すべて表示"],
+"全部遮住":["Hide all", "すべて隠す"],
+"為什麼／完整說明":["Why? Full explanation", "なぜ？ くわしい説明"],
+"別搞混":["Don't mix up", "混同注意"],
+"一律給分":["Everyone gets credit", "全員正解"],
+"均給分":["each earn credit", "いずれも正解"],
+"下一頁":["Next", "次へ"],
+"速記":["Recall", "暗記"],
+"先在心裡說出答案，再點開對照。":["Say the answer to yourself, then tap to check.", "答えを思い浮かべてから、タップして確認しよう。"],
+"說得出來才算記住喔！":["If you can say it, you know it!", "言えたら覚えた証拠！"],
 "這個條件下沒有題目":["No questions match these filters","条件に合う問題がありません"],
 "目前沒有錯題":["No mistakes yet","間違えた問題はありません"],
 "清除篩選":["Clear filters","絞り込みを解除"],

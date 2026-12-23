@@ -51,6 +51,7 @@ const Screens = (() => {
    * 回傳重畫函式；科目改變時呼叫它。展開狀態在這次畫面內記住。 */
   function setPicker(box, state, onChange, opts = {}) {
     const open = {};
+    if (!state.books) state.books = [];
     if (!state.years) state.years = [];   // 年份是篩選條件：和科目取交集，再在範圍內挑題本
     // opts.allIfNone：科目沒選＝全部科目（題庫頁），各科先收起來
     const subjs = () => state.subjects.length || !opts.allIfNone ? state.subjects : MAIN_SUBJ.filter(sj => SETS.some(e => e.subj === sj));
@@ -78,12 +79,16 @@ const Screens = (() => {
         return node(t, sj, sjs.length > 1 ? 1 : 0, true);   // 選多科時各科先收起來
       }).join('');
       const allYears = yearRow(SETS.filter(e => sjs.includes(e.subj)), '可複選；只留這些年，沒選＝全部');
-      const clr = state.exams.length ? `<div class="st-years"><span class="chip" data-clear="1">取消全部已選題本（${state.exams.length}）</span></div>` : '';
-      box.innerHTML = html ? `<div class="stree-wrap">${allYears}${clr}${html}</div>` : '<span class="dim small-t">（先選科目）</span>';
+      const books = Store.books(), picked = state.exams.length + (state.books = state.books.filter(id => books.some(b => b.id === id))).length;
+      const clr = picked ? `<div class="st-years"><span class="chip" data-clear="1">取消全部已選題本（${picked}）</span></div>` : '';
+      // 虛擬題本另成一區，不計入各科「全選」的本數。
+      const shelf = books.length ? `<details class="stree st-books" data-key="books" ${open.books ?? true ? 'open' : ''}><summary><b>📚 虛擬題本</b><span class="dim small-t">跨單元挑題，重複的題目只出一次</span></summary>
+        <div class="st-body"><div class="st-sets">${books.map(b => `<button type="button" class="chip ${state.books.includes(b.id) ? 'on' : ''}" data-book="${U.esc(b.id)}" aria-pressed="${state.books.includes(b.id)}">${b.own ? '★ ' : ''}<span translate="no">${U.esc(b.name)}</span> <small class="dim">${b.qids.length}</small></button>`).join('')}</div></div></details>` : '';
+      box.innerHTML = html || shelf ? `<div class="stree-wrap">${allYears}${clr}${shelf}${html}</div>` : '<span class="dim small-t">（先選科目）</span>';
     };
     box.addEventListener('toggle', e => { if (e.target.dataset && e.target.dataset.key) open[e.target.dataset.key] = e.target.open; }, true);
     box.onclick = ev => {
-      const b = ev.target.closest('[data-pick]'), c = ev.target.closest('.chip[data-v]'), yr = ev.target.closest('[data-year]'), cl = ev.target.closest('[data-clear]');
+      const b = ev.target.closest('[data-pick]'), c = ev.target.closest('.chip[data-v]'), yr = ev.target.closest('[data-year]'), cl = ev.target.closest('[data-clear]'), book = ev.target.closest('[data-book]');
       if (yr) {
         const v = yr.dataset.year;
         // 已經整組（全選）的資料夾，改年份後自動連同新年份的題本一起選，不用重按全選
@@ -92,7 +97,8 @@ const Screens = (() => {
         const before = groups(state.years), full = [...before].filter(([, ids]) => ids.length && ids.every(id => state.exams.includes(id))).map(([k]) => k);
         if (v === 'clear') state.years = []; else { const y = Number(v), i = state.years.indexOf(y); i >= 0 ? state.years.splice(i, 1) : state.years.push(y); }
         if (full.length) { const add = new Set(state.exams), after = groups(state.years); full.forEach(k => (after.get(k) || []).forEach(id => add.add(id))); state.exams = [...add]; }
-      } else if (cl) state.exams = [];
+      } else if (cl) { state.exams = []; state.books = []; }
+      else if (book) { const id = book.dataset.book; state.books = state.books.includes(id) ? state.books.filter(x => x !== id) : [...state.books, id]; }
       else if (b) {
         ev.preventDefault(); ev.stopPropagation();
         const ids = b.dataset.pick.split(','), all = ids.every(id => state.exams.includes(id));
@@ -151,7 +157,7 @@ const Screens = (() => {
   async function startRun(cfg) {
     let ids = null;
     if (cfg.mode === 'abyss') {
-      const n = Store.filter({ subjects: cfg.subjects, exams: cfg.exams, types: cfg.types, starOnly: cfg.starOnly }).filter(q => cfg.types.includes('open') || q.type !== 'open').length;
+      const n = Store.filter({ subjects: cfg.subjects, exams: cfg.exams, books: cfg.books, types: cfg.types, starOnly: cfg.starOnly }).filter(q => cfg.types.includes('open') || q.type !== 'open').length;
       if (!n) { U.toast('沒有符合條件的題目，請放寬篩選'); return; }
     } else {
       ids = buildQueue(cfg);
@@ -647,7 +653,7 @@ const Screens = (() => {
     upd();
     U.$('#go').onclick = () => {
       if (!state.subjects.length || !state.types.length) { U.toast('科目、題型至少各選一項'); return; }
-      startRun(Object.assign({}, state, { mode: 'free', title: '自由遠征', count: Number(state.count), subjects: state.subjects.slice(), exams: state.exams.slice(), types: state.types.slice() }));
+      startRun(Object.assign({}, state, { mode: 'free', title: '自由遠征', count: Number(state.count), subjects: state.subjects.slice(), exams: state.exams.slice(), books: state.books.slice(), types: state.types.slice() }));
     };
   }
 
@@ -719,7 +725,8 @@ const Screens = (() => {
       U.$('#cnt').textContent = `共 ${list.length} 題`;
       const sum = [state.subjects.length ? state.subjects.map(k => (C.SUBJECTS[k] || {}).name || k).join('、') : '全部科目'];
       if ((state.years || []).length) sum.push(state.years.join('、') + ' 年');
-      if (state.exams.length) sum.push(`${state.exams.length} 本題本`);
+      const picked = state.exams.length + (state.books || []).length;
+      if (picked) sum.push(`${picked} 本題本`);
       if (state.types.length) sum.push(state.types.map(t => (TYPES.find(x => x[0] === t) || [, t])[1]).join('、'));
       if (state.status !== 'all') sum.push((STATUS.find(x => x[0] === state.status) || [, state.status])[1]);
       if (state.favorites !== 'all') sum.push('收藏');
@@ -752,7 +759,7 @@ const Screens = (() => {
       state.favoriteFolder = val.startsWith('folder:') ? val.slice(7) : '';
       state.favorites = state.favoriteFolder ? 'saved' : val; upd();
     };
-    FAV_UI.watch(favoritesPicker, () => { drawFavorites(); draw(); });
+    FAV_UI.watch(favoritesPicker, () => { drawFavorites(); drawSets(); draw(); });
     drawFavorites();
     const drawSets = setPicker(U.$('#fy'), state, upd, { allIfNone: true });
     bindChips(scr(), '#fsj', state, 'subjects', true, () => { drawSets(); upd(); });
@@ -1087,9 +1094,11 @@ const Screens = (() => {
   function abyss() {
     const p = P(), A = p.abyss;
     const last = p.abyssCfg || {};
-    const state = { subjects: (last.subjects || MAIN_SUBJ.slice()).filter(x => C.SUBJECTS[x]), exams: (last.exams || []).filter(id => Store.EX[id]), types: last.types || ['single', 'multi', 'fill'], pref: last.pref2 ? last.pref : 'smart', patFirst: !!last.patFirst, starOnly: last.starOnly === true ? 'related' : (last.starOnly || false), diff: Math.min(last.diff ?? A.maxDiff, A.maxDiff) };
+    const state = { subjects: (last.subjects || MAIN_SUBJ.slice()).filter(x => C.SUBJECTS[x]), exams: (last.exams || []).filter(id => Store.EX[id]), books: (last.books || []).slice(), types: last.types || ['single', 'multi', 'fill'], pref: last.pref2 ? last.pref : 'smart', patFirst: !!last.patFirst, starOnly: last.starOnly === true ? 'related' : (last.starOnly || false), diff: Math.min(last.diff ?? A.maxDiff, A.maxDiff) };
+    const scope = () => ({ subjects: state.subjects, exams: state.exams, books: state.books, years: state.years, types: state.types, starOnly: state.starOnly });
     // 有選題本時，只有這些題本所屬的科目會登場（首領也只出這些科目）
-    const effSubj = () => state.exams.length ? state.subjects.filter(x => state.exams.some(id => Store.EX[id].subj === x)) : state.subjects;
+    const effSubj = () => state.books.length ? [...new Set(Store.filter(scope()).map(q => Store.EX[q.exam].subj))]
+      : state.exams.length ? state.subjects.filter(x => state.exams.some(id => Store.EX[id].subj === x)) : state.subjects;
     scr().innerHTML = `<div class="abyss-grid">
       <div class="panel"><h2>深淵遠征</h2>
         <p class="dim small-t">三章分岔地圖的長篇冒險：沿路線選擇戰鬥、精英、事件、篝火、行商與寶箱，每章盡頭有各科首領。擊敗首領可從三件強力「首領遺物」中擇一。三章全破即通關，並解鎖下一個試煉等級。角色升級會解鎖戰鬥技能。</p>
@@ -1118,6 +1127,7 @@ const Screens = (() => {
         <div class="small-t dim mb">${C.cls(p.activeClass).passive}</div>
         ${C.cls(p.activeClass).skills.map(k => `<div class="small-t mb">${SP.icon(k.icon, 18)} <b class="gold-t">Lv.${k.lv} ${k.name}</b>：${k.desc}${k.cd ? `（冷卻 ${k.cd} 題）` : ''}</div>`).join('')}
       </div></div>`;
+    const picks = () => state.exams.length + state.books.length;
     const drawDiffs = () => {
       const dl = U.$('#dl'); dl.innerHTML = '';
       C.DIFFS.forEach(d => {
@@ -1131,9 +1141,9 @@ const Screens = (() => {
       U.$('#bl').innerHTML = effSubj().map(x => `<div class="small-t mb"><b style="color:${C.SUBJECTS[x].color}">${C.SUBJECTS[x].name}</b>：${C.themeOf(x) === 'mix' ? '<span class="dim">綜合主題：首領從所有主題隨機登場</span>' : C.BOSS_DEFS[C.themeOf(x)].map((b, i) => `${i + 1}章 ${b.name}<span class="tag ng">${C.MECHS[b.mech].name}</span>`).join(' ')}</div>`).join('') || '<span class="dim">請選擇科目</span>';
     };
     const upd = () => {
-      const list = Store.filter({ subjects: state.subjects, exams: state.exams, years: state.years, types: state.types, starOnly: state.starOnly }).filter(q => state.types.includes('open') || q.type !== 'open'), n = list.length;
-      U.$('#cnt').innerHTML = `題池：${n} 題${state.exams.length ? `（已選 ${state.exams.length} 本題本）` : '（範圍不選＝所選科目全部題本）'}。冒險中會持續抽題、不限題數；首領戰只出該首領科目的題目。${scopeLine(list)}`; drawBoss();
-      if (!n) typeHint(U.$('#cnt'), { subjects: state.subjects, exams: state.exams, years: state.years, starOnly: state.starOnly }, state, '#ft', upd);
+      const list = Store.filter(scope()).filter(q => state.types.includes('open') || q.type !== 'open'), n = list.length;
+      U.$('#cnt').innerHTML = `題池：${n} 題${picks() ? `（已選 ${picks()} 本題本）` : '（範圍不選＝所選科目全部題本）'}。冒險中會持續抽題、不限題數；首領戰只出該首領科目的題目。${scopeLine(list)}`; drawBoss();
+      if (!n) typeHint(U.$('#cnt'), scope(), state, '#ft', upd);
     };
     const drawSets = setPicker(U.$('#fy'), state, upd);
     bindChips(scr(), '#fsj', state, 'subjects', true, () => { drawSets(); upd(); });
@@ -1147,9 +1157,9 @@ const Screens = (() => {
       if (!state.subjects.length || !state.types.length) { U.toast('科目、題型至少各選一項'); return; }
       const subs = effSubj();
       if (!subs.length) { U.toast('選的題本不在已選的科目裡'); return; }
-      p.abyssCfg = { subjects: state.subjects.slice(), exams: state.exams.slice(), types: state.types.slice(), pref: state.pref, pref2: true, patFirst: !!state.patFirst, diff: state.diff, starOnly: state.starOnly || false }; Store.saveProfile();
-      const names = (state.subjects.length === MAIN_SUBJ.length && MAIN_SUBJ.length > 1 && !state.exams.length ? '全科' : subs.map(x => C.SUBJECTS[x].name).join('・')) + (state.exams.length ? `・${state.exams.length} 本` : '');
-      startRun({ mode: 'abyss', title: `深淵遠征（${names}）`, subjects: subs, exams: state.exams.slice(), years: (state.years || []).slice(), types: state.types.slice(), pref: state.pref, patFirst: !!state.patFirst, diff: state.diff, starOnly: state.starOnly || false });
+      p.abyssCfg = { subjects: state.subjects.slice(), exams: state.exams.slice(), books: state.books.slice(), types: state.types.slice(), pref: state.pref, pref2: true, patFirst: !!state.patFirst, diff: state.diff, starOnly: state.starOnly || false }; Store.saveProfile();
+      const names = (state.subjects.length === MAIN_SUBJ.length && MAIN_SUBJ.length > 1 && !picks() ? '全科' : subs.map(x => C.SUBJECTS[x].name).join('・')) + (picks() ? `・${picks()} 本` : '');
+      startRun({ mode: 'abyss', title: `深淵遠征（${names}）`, subjects: subs, exams: state.exams.slice(), books: state.books.slice(), years: (state.years || []).slice(), types: state.types.slice(), pref: state.pref, patFirst: !!state.patFirst, diff: state.diff, starOnly: state.starOnly || false });
     };
   }
 
@@ -1394,7 +1404,7 @@ const Screens = (() => {
       <div class="row"><button class="px-btn blue" id="ex">下載備份</button><label class="px-btn">還原備份<input type="file" id="im" accept=".json" hidden></label>
       <button class="px-btn" id="checkpoint">下載還原前備份</button></div>
       <div class="panel dark mb">
-        <div>目前版本　${Realm.classic?'原版戰鬥':'共用核心 3.6.1'}</div>
+        <div>目前版本　${Realm.classic?'原版戰鬥':'共用核心 3.7.0'}</div>
         <p class="small-t dim">切換後會重新載入，沿用這台裝置的進度。建議先匯出存檔。</p>
         <a id="switchCore" href="#" class="px-btn small">${Realm.classic?'使用筆擊戰鬥':'切回原版戰鬥'}</a>
       </div>
