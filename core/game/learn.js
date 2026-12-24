@@ -2086,7 +2086,7 @@ const LEARN_UI = (() => {
   }
   function knowledgeCard(x) {
     if (x.pg) return pageCard(x);
-    if (x.r.kind === 'ai') { const { r, p, l } = x; return `<article class="lnote-card knowledge-card knowledge-ai"><div class="row"><span class="tag">AI 問答</span><span class="grow"></span><button type="button" class="px-btn small" data-open-page="${U.esc(JSON.stringify([p.id, l.id, 0]))}">到這一課 ▶</button>${starButton(r)}</div><p class="dim small-t">${U.esc(C.SUBJECTS[p.subject].name)} › ${U.esc(p.title)} › ${U.esc(l.title)}</p><p><b>${U.esc(r.q)}</b></p>${U.md(r.a, { scrollTables: true })}<p class="dim small-t">${r.at ? U.esc(new Date(r.at).toLocaleDateString()) : ''}</p></article>`; }
+    if (x.r.kind === 'ai') { const { r, p, l } = x; return `<article class="lnote-card knowledge-card knowledge-ai"><div class="row"><span class="tag">AI 問答</span><span class="grow"></span><button type="button" class="px-btn small" data-open-page="${U.esc(JSON.stringify([p.id, l.id, 0]))}">到這一課 ▶</button>${starButton(r)}</div><p class="dim small-t">${U.esc(C.SUBJECTS[p.subject].name)} › ${U.esc(p.title)} › ${U.esc(l.title)}</p><p><b>${U.esc(r.q)}</b></p>${CARDS.html(r.a, t => U.md(t, { scrollTables: true }))}<p class="dim small-t">${r.at ? U.esc(new Date(r.at).toLocaleDateString()) : ''}</p></article>`; }
     const { r, p, l, s, i, q, c } = x;
     let content;
     if (s) {
@@ -2176,6 +2176,7 @@ const LEARN_UI = (() => {
       const [pid, lid, si] = JSON.parse(op.dataset.openPage), p = PK[pid], l = p?.lessons.find(x => x.id === lid);
       if (l) { SFX.play('click'); openPage = { key: lkey(p, l), i: si }; play(p, l); }
     };
+    CARDS.mount(body);
     U.$$('[data-page-live]', body).forEach(el => {
       const [pid, lid, si] = JSON.parse(el.dataset.pageLive), p = PK[pid], l = p?.lessons.find(x => x.id === lid), s = l?.steps[si];
       if (!s) return;

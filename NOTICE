@@ -21,6 +21,7 @@ https://creativecommons.org/licenses/by/4.0/
 原創程式、格式及原創內嵌 SVG 採 Apache-2.0，見 LICENSE。
 prompts 下自撰提示詞採 CC0 1.0，包含其打包於 web/content.js 的副本。試玩題於本機即時產生。
 web/sample.js 與 examples/study-tools.json 的功能示範教材為蘇白原創，採 Apache-2.0。
+助教互動卡的訊息格式參考 A2UI v1.0 規格，程式為自行實作，未附其程式碼。見 docs/互動卡.md。
 KaTeX 0.19.1 採 MIT，聲明見 vendor/katex/LICENSE。
 PixelFX 程式及改作來源見 core/game/PixelFX-LICENSE 與 core/game/PixelFX-NOTICE.md。未附 Patch Pixel 字型。
 https://creativecommons.org/publicdomain/zero/1.0/

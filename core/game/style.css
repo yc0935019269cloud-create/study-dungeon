@@ -1976,3 +1976,25 @@ html.read-light {
   & .focus-memory { background:#def0df; color:#155737 }
   & .focus-trap { background:#fae3df; color:#892737 }
 }
+/* 助教互動卡：輸入框和送出一排，四個小按鈕一排；英文較長時自動換成兩排 */
+.aip .aip-in textarea { flex-basis: 60%; }
+.aip-tools { flex: 0 0 100%; min-width: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(74px, 1fr)); gap: 4px; }
+.aip-tools .px-btn { padding-left: 2px; padding-right: 2px; font-size: 12px; white-space: nowrap; }
+html[lang=en] .aip-tools, html[lang=ja] .aip-tools { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+.aip-ver { font-size: 11px; }
+.ai-card-form { flex: 0 1 auto; min-height: 0; max-height: 80%; overflow-y: auto; padding: 6px; background: var(--bg2); border: 2px solid var(--line); }
+.ai-card-form[hidden] { display: none; }
+.ai-card-form label { display: block; margin: 4px 0; }
+.ai-card-form p { margin: 4px 0; }
+.ai-card-form input, .ai-card-form select { display: block; width: 100%; box-sizing: border-box; }
+/* 收藏、複製等按鈕放到回答下方，互動圖才有完整寬度 */
+.ai-msg.bot { flex-wrap: wrap; }
+.ai-msg.bot .ai-bub { width: 100%; max-width: 100%; box-sizing: border-box; }
+@media (max-width: 480px) { .ai-bub .a2c { padding: 10px 8px; margin-left: -4px; margin-right: -4px; } }
+/* 表單較高時可捲動，送出鈕固定看得到 */
+.ai-card-form [type=submit] { position: sticky; bottom: 0; }
+.ai-diagram-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0 8px; align-items: end; }
+.aip .aip-st { flex-wrap: nowrap; }
+.aip-st .px-btn { flex: none; }
+/* 手機填表時先收起模型狀態與補充說明，欄位和送出鈕才放得下 */
+@media (max-width: 480px) { .aip:has(.ai-card-form:not([hidden])) .aip-st, .ai-diagram-form p { display: none; } }
