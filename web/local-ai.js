@@ -108,5 +108,7 @@ window.LocalTutor=(()=>{
    if(phase==='answer')return ['正在產生回答…','Generating answer…','回答を作成中…'][locale]
    return ['讀取模型（含快取）','Loading model (incl. cache)','モデル読込（キャッシュ含む）'][locale]+' '+(done/1e6).toFixed(1)+' / 428.7 MB · '+phase+'%'
  }
- return {ask,status}
+ // 模型下載過才算準備好，沒下載過時不為了放圖而自動下載。
+ function cached(){try{return localStorage.getItem('dng2.loadedModel')===digest}catch{return false}}
+ return {ask,status,cached}
 })()

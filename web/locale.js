@@ -101,6 +101,9 @@ window.gameLocale=(()=>{
     document.documentElement.lang=language
     const gameLang=document.getElementById('language')
     if(gameLang)gameLang.value=parent.Adventure.language
+    if(typeof CARDS!=='undefined')CARDS.relang()
+    if(typeof AI!=='undefined')AI.relang()
+    parent.Version?.relang()
     watch.disconnect()
     scan(document.documentElement)
     watch.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:attrs})

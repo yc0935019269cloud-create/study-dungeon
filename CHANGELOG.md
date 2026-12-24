@@ -1,3 +1,41 @@
+# Study Dungeon 3.8.0 · 刷題地牢 · 学習ダンジョン
+
+[3.8.0 發布頁 · Release · リリース](https://github.com/Subaiyaya/study-dungeon/releases/tag/v3.8.0) · [離線下載 · Offline · オフライン版](https://github.com/Subaiyaya/study-dungeon/releases/download/v3.8.0/study-dungeon.zip)
+
+## 繁體中文
+
+- **互動圖**　問 AI 助教薄透鏡、眼鏡換隱形眼鏡或光線折射，回答裡會直接出現能拉動數值的圖。數字由網頁計算，不用等 AI，也不用先下載模型。
+- **步驟卡**　請助教一步一步說明，步驟會逐一展開。
+- **答案核對**　AI 的文字和圖算出來的結果不同時，會提示以圖為準。
+- 助教新增 👣 步驟卡、🔭 互動圖按鈕。收藏的卡片在筆記裡也能操作，切換語言時保留拉到一半的位置。
+- 助教標題與設定頁顯示版本。網站版有新版時會提示更新，進度會保留。
+- 回答下方的按鈕改排在文字下面，手機上的回答更寬。英文、日文版的輸入框提示也會跟著翻譯。
+- 舊教材與存檔可直接沿用。卡片的用法、公式與限制見[助教互動卡](docs/互動卡.md)。
+
+## English
+
+- **Interactive diagrams**　Ask the AI Tutor about a thin lens, converting glasses to contact lenses, or refraction, and get a diagram you can adjust. The page does the math, so there is no wait for the AI and no model download.
+- **Step cards**　Ask for a step-by-step explanation and reveal one step at a time.
+- **Answer check**　When the AI's text disagrees with the computed result, a notice tells you to trust the diagram.
+- New 👣 Steps and 🔭 Diagram buttons. Saved cards stay interactive in your notes, and switching languages keeps your slider positions.
+- The version now appears in the tutor and in Settings. The web version tells you when an update is available. Your progress is kept.
+- Buttons now sit below each answer, leaving more room on phones. The question box hint is now translated.
+- Existing materials and saves still work. See [Tutor cards](docs/互動卡.md) (in Chinese) for formulas and limits.
+
+## 日本語
+
+- **インタラクティブ図**　薄レンズ、眼鏡からコンタクトへの換算、光の屈折を AI チューターに質問すると、数値を動かせる図が表示されます。計算はページ側で行うため、AI の応答もモデルのダウンロードも待たずに使えます。
+- **手順カード**　手順を追った説明を頼むと、1つずつ開いて読めます。
+- **答えの照合**　AI の文章が計算結果と異なるときは、図を優先するよう知らせます。
+- 👣 手順、🔭 図のボタンを追加しました。お気に入りに入れたカードはノートでも操作でき、言語を切り替えても動かした位置を保ちます。
+- チューターと設定画面にバージョンを表示します。Web 版では新しいバージョンを知らせます。進捗は残ります。
+- ボタンを回答の下に移し、スマートフォンでも回答を広く表示します。入力欄の案内も翻訳されます。
+- 既存の教材とセーブはそのまま使えます。計算式と制限は[チューターカード](docs/互動卡.md)（中国語）をご覧ください。
+
+**蘇白 · Apache-2.0**
+
+---
+
 # Study Dungeon 3.7.0 · 刷題地牢 · 学習ダンジョン
 
 [3.7.0 發布頁 · Release · リリース](https://github.com/Subaiyaya/study-dungeon/releases/tag/v3.7.0) · [離線下載 · Offline · オフライン版](https://github.com/Subaiyaya/study-dungeon/releases/download/v3.7.0/study-dungeon.zip)

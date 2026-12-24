@@ -1,6 +1,6 @@
 # 刷框架 · Study Dungeon · 学習ダンジョン
 
-[3.7.0 發布頁 · Release · リリース](https://github.com/Subaiyaya/study-dungeon/releases/tag/v3.7.0) · [3.7.0 更新說明 · Release notes · 更新情報](CHANGELOG.md)
+[3.8.0 發布頁 · Release · リリース](https://github.com/Subaiyaya/study-dungeon/releases/tag/v3.8.0) · [3.8.0 更新說明 · Release notes · 更新情報](CHANGELOG.md)
 
 ## 作者與原創
 
@@ -17,6 +17,10 @@
 **把自己的練習題帶進地牢。選職業、養夥伴，用答題和技能挑戰三章深淵。**
 
 ![新玩家營地，並列「先玩三題」與「用自己的題」](docs/camp.png)
+
+**3.8.0 · 會動的助教圖**
+
+問 AI 助教「給我互動圖 薄透鏡 5D 物體在前面 35 公分」，馬上得到能拉動數值的圖。另有眼鏡換隱形眼鏡、光線折射與步驟卡。數字由網頁計算，不用下載 AI 模型。用法見[助教互動卡](docs/互動卡.md)。
 
 **3.7.0 · 五種讀書工具**
 
@@ -66,6 +70,10 @@
 
 ### English
 
+**3.8.0 · Interactive tutor diagrams**
+
+Ask the AI Tutor for an “interactive diagram: thin lens 5D, object 35 cm in front of it” and adjust the values yourself. Glasses-to-contacts conversion, refraction and step cards are included. The page does the math, so diagrams need no AI model download.
+
 **3.7.0 · Five study tools**
 
 - **Matching cards**　Compare easily confused pairs side by side, with a memory hint and a common mistake.
@@ -109,6 +117,10 @@ Use **Free expedition** for a short run or **Abyss expedition** for three chapte
 The local tutor downloads a 429 MB model on first use. Personal API proxies and YouTube are optional.
 
 ### 日本語
+
+**3.8.0 · 動かせるチューター図**
+
+AI チューターに「インタラクティブ図 薄レンズ 5D 物体は前方35cm」と入力すると、数値を動かせる図が表示されます。眼鏡からコンタクトへの換算、光の屈折、手順カードにも対応。計算はページ側で行うので、図だけなら AI モデルのダウンロードは不要です。
 
 **3.7.0 · 5つの学習ツール**
 

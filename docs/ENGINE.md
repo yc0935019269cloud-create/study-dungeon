@@ -1,4 +1,4 @@
-# 共用核心 3.7.0
+# 共用核心 3.8.0
 
 ## 邊界
 
@@ -7,6 +7,7 @@
 
 - core/game/ 為由 v241 拆出的原版玩法模組。與原站本機共用 content、run、battle、pad 和 ink-fx，升級前以 SHA-256 核對這五份來源。Run 與 C 是遊戲規則和數值。Screens、RunUI、App 負責操作。英雄圖集與動效、裝飾、寵物、音效各由獨立模組處理。遊戲包按 core/game.lock.json 比對每檔 SHA-256。
 - web/frame.js 依原載入順序建立本機畫面。web/realm.js 以 QB 介面注入已驗證的題目、接入存檔與筆畫。web/adventure.js 只傳當次單元與地牢狀態，web/store.js 管理 IndexedDB。主遊戲與快速練習各自保留角色。core/engine.js 是 v2 匯入、複習與快速練習核心，版本鎖為 core/release.json。不要用快速練習的測試取代原版 Run 及 Edge 的驗收。
+- 助教互動卡由 core/game/cards.js、cards-ask.js 與按需載入的 a2ui.js、a2ui.css 組成，見 [助教互動卡](互動卡.md)。web/version.js 記錄發布版本並檢查更新，版本需與 core/game.lock.json 一致。
 - web/links.js 只將最近一個來源的 FileSystemHandle 與顯示名稱存於獨立的本機資料庫。檔案內容只在開啟時讀取。指紋取單元 JSON SHA-256 前 128 位，存檔記錄指紋與題號以掛接進度。忘記來源不刪原始檔或歷史答題紀錄。雙擊檔案與網站儲存區不同。請參閱 [選取資料夾](https://developer.mozilla.org/en-US/docs/Web/API/Window/showDirectoryPicker)、[讀取授權](https://developer.mozilla.org/en-US/docs/Web/API/FileSystemHandle/requestPermission)。
 - 存檔格式 study-save-2 向後相容。副本單元最多 150 個，共 16 MiB，保留最多另 8 MiB 給進度與索引。寫入以 rev 檢查過期分頁，前版與新版在同一交易保存。若讀到無法驗證的版本，改用上一份可讀快照，凍結覆寫，提供原始存檔救援與明確還原。救援下載可能含損壞或超限資料，需另存後排除問題，不應當作已修復備份。
 

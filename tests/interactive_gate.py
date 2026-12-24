@@ -102,7 +102,7 @@ def check(browser,width,height,lang):
         q('#camp').wait_for()
         action('#toolBtn')
         action('#setMini')
-        assert '3.7.0' in q('#screen').inner_text()
+        assert '3.8.0' in q('#screen').inner_text()
         assert not q('#autoInteractive').is_checked()
         action('#toolBtn')
         action('#libraryMini')

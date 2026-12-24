@@ -1404,7 +1404,7 @@ const Screens = (() => {
       <div class="row"><button class="px-btn blue" id="ex">下載備份</button><label class="px-btn">還原備份<input type="file" id="im" accept=".json" hidden></label>
       <button class="px-btn" id="checkpoint">下載還原前備份</button></div>
       <div class="panel dark mb">
-        <div>目前版本　${Realm.classic?'原版戰鬥':'共用核心 3.7.0'}</div>
+        <div>目前版本　${Realm.classic?'原版戰鬥':'共用核心 '+parent.Version.current}</div>
         <p class="small-t dim">切換後會重新載入，沿用這台裝置的進度。建議先匯出存檔。</p>
         <a id="switchCore" href="#" class="px-btn small">${Realm.classic?'使用筆擊戰鬥':'切回原版戰鬥'}</a>
       </div>

@@ -36,6 +36,8 @@ python -B -X utf8 tests/interactive_gate.py
 python -B -X utf8 tests/rich.py
 python -B -X utf8 tests/validation3.py
 python -B -X utf8 tests/study_tools.py
+node --test tests/cards.test.cjs
+python -B -X utf8 tests/cards.py
 python -B -X utf8 tests/pen.py
 python -B -X utf8 tests/pen.py --window
 python -B -X utf8 tests/pen.py --guard
@@ -65,4 +67,5 @@ camp.py 從真正的預設入口驗證 390px 與 1280px 的完整遊戲、空白
 
 - pen.py 可帶原站根目錄，依序測刷框架新玩家、原站新玩家和原版選擇。50 筆必須有 50 次職業起手，另驗橡皮擦、首兩次完整出招、快速落筆、收招、旋轉、關閉及筆傷。impact.py 另測八職業同畫格連續起手。
 - study_tools.py 在 390×844 與 1280×800 各跑繁中、英文、日文，從「看功能示範」實際操作配對卡、收合說明、遮答速記、虛擬題本與給分規則，並核對個人存檔不變、匯入與重整、鍵盤操作、水平溢出、JS 錯誤和 HTTP 4xx／5xx。
+- cards.test.cjs 核對互動圖公式、三語問句、AI 文字比對與壞資料。cards.py 在 375×667 與 1280×900 各跑三語，涵蓋沒有模型時出圖、算錯提示、失敗重試、表單、切換語言、收藏重開與備份、代理取消，並用本機伺服器和真實 HTTP 快取測版本更新。AI 一律用替身。第一個參數可指定截圖資料夾，後面可只跑幾段，例如 `375/0 saved updates`。
 - rich.py 用自製色塊與音訊，驗兩種匯入、七類頁面、各種問答及還原。validation3.py 比對兩套驗證器。loading.py 可帶原站根目錄，在隔離瀏覽器驗模型故障與角色重試、戰鬥偏好及公告獎勵。
